@@ -1,0 +1,54 @@
+import uuid
+from datetime import date, datetime
+
+from pydantic import BaseModel, ConfigDict
+
+
+class MessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    family_id: uuid.UUID
+    parent_id: uuid.UUID | None
+    party: str
+    phone: str | None
+    direction: str
+    kind: str
+    content: str | None
+    transcript: str | None
+    status: str
+    error: str | None = None
+    created_at: datetime
+
+
+class ParentBrief(BaseModel):
+    id: uuid.UUID
+    name: str
+    call_name: str
+    whatsapp: str
+    language: str
+    status: str  # awaiting_consent | active | stopped
+    last_inbound_at: datetime | None
+
+
+class FamilyOut(BaseModel):
+    id: uuid.UUID
+    child_name: str
+    relation: str
+    whatsapp: str
+    country: str
+    timezone: str
+    created_at: datetime
+    parents: list[ParentBrief]
+
+
+class ConversationOut(BaseModel):
+    family: FamilyOut
+    parent: ParentBrief | None
+    messages: list[MessageOut]
+    has_more: bool
+
+
+class ConversationDay(BaseModel):
+    day: date
+    count: int

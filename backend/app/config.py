@@ -1,0 +1,69 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """All configuration comes from environment variables (see .env.example)."""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # App
+    app_env: str = "development"
+    app_base_url: str = "http://localhost:8000"
+    frontend_origin: str = "http://localhost:3000"
+
+    # Database (Postgres, e.g. Supabase). Shared with Alembic.
+    database_url: str = ""
+
+    # Gemini
+    gemini_api_key: str = ""
+    gemini_text_model: str = "gemini-flash-latest"
+    gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
+    gemini_fallback_text_model: str = "gemini-3.5-flash"
+    gemini_fallback_tts_model: str = "gemini-3.1-flash-tts-preview"
+    gemini_live_model: str = "gemini-3.8-live"
+    gemini_tts_voice: str = "Kore"
+    gemini_thinking_level: str = "low"  # low | high | "" (model default)
+
+    # WhatsApp Cloud API
+    whatsapp_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_business_account_id: str = ""
+    whatsapp_api_version: str = "v21.0"
+    whatsapp_verify_token: str = ""
+    whatsapp_app_secret: str = ""
+    wa_template_checkin: str = "daily_checkin"
+    wa_template_alert: str = "urgent_alert"
+    wa_template_contact_invite: str = "contact_invite"
+    wa_template_parent_intro: str = "parent_intro"
+    wa_template_summary: str = "daily_summary"
+    wa_template_language: str = "en"
+
+    # Voice
+    ffmpeg_path: str = "ffmpeg"
+
+    # Admin
+    admin_whatsapp: str = ""
+
+    # Dashboard login
+    jwt_secret: str = ""
+    jwt_expire_hours: int = 12
+
+    # Scheduling
+    default_checkin_time: str = "09:00"
+    parent_timezone: str = "Asia/Kolkata"
+    summary_local_time: str = "19:00"
+    afternoon_medicine_time: str = "14:00"
+    night_medicine_time: str = "20:30"
+    no_reply_alert_hours: int = 4
+    escalation_wait_minutes: int = 10
+    enable_scheduler: bool = True
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

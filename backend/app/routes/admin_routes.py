@@ -1,0 +1,119 @@
+"""Staff API: families and their full conversation history. Requires login (super_admin or admin)."""
+
+import uuid
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+
+from app.dao import FamilyDAO, MessageDAO
+from app.config import settings
+from app.db import get_session
+from app.models import Family, Parent
+from app.routes.deps import any_staff
+from app.schemas.conversation import ConversationDay, ConversationOut, FamilyOut, MessageOut, ParentBrief
+from app.services import signup_service
+
+
+router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(any_staff)])
+
+DAY_QUERY = Query(default=None, description="Only this day (YYYY-MM-DD, India time)")
+
+
+def _day_range(day: date | None) -> tuple[datetime | None, datetime | None]:
+    """A calendar day in India time as a [start, end) UTC-aware range."""
+    if day is None:
+        return None, None
+    start = datetime.combine(day, time.min, tzinfo=ZoneInfo(settings.parent_timezone))
+    return start, start + timedelta(days=1)
+
+
+def _parent_brief(p: Parent) -> ParentBrief:
+    state = "stopped" if p.stopped_at else "active" if p.consent_at else "awaiting_consent"
+    return ParentBrief(
+        id=p.id, name=p.name, call_name=p.call_name, whatsapp=p.whatsapp,
+        language=p.language, status=state, last_inbound_at=p.last_inbound_at,
+    )
+
+
+def _family_out(f: Family) -> FamilyOut:
+    return FamilyOut(
+        id=f.id, child_name=f.child_name, relation=f.relation, whatsapp=f.whatsapp, country=f.country,
+        timezone=f.timezone, created_at=f.created_at, parents=[_parent_brief(p) for p in f.parents],
+    )
+
+
+@router.get("/families", response_model=list[FamilyOut])
+def list_families() -> list[FamilyOut]:
+    with get_session() as session:
+        families = session.scalars(select(Family).order_by(Family.created_at.desc()))
+        return [_family_out(f) for f in families]
+
+
+@router.get("/families/{family_id}/conversation", response_model=ConversationOut)
+def family_conversation(
+    family_id: uuid.UUID,
+    before: datetime | None = Query(default=None, description="Load messages older than this time"),
+    day: date | None = DAY_QUERY,
+    limit: int = Query(default=200, ge=1, le=500),
+) -> ConversationOut:
+    """Everything for one account: all parents, the child and the emergency contacts."""
+    with get_session() as session:
+        family = FamilyDAO(session).get(family_id)
+        if family is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Family not found")
+        start, end = _day_range(day)
+        rows = MessageDAO(session).history(family_id=family_id, before=before, start=start, end=end, limit=limit + 1)
+        return ConversationOut(
+            family=_family_out(family),
+            parent=None,
+            messages=[MessageOut.model_validate(m) for m in rows[-limit:]],
+            has_more=len(rows) > limit,
+        )
+
+
+@router.get("/parents/{parent_id}/conversation", response_model=ConversationOut)
+def parent_conversation(
+    parent_id: uuid.UUID,
+    before: datetime | None = Query(default=None, description="Load messages older than this time"),
+    day: date | None = DAY_QUERY,
+    limit: int = Query(default=200, ge=1, le=500),
+) -> ConversationOut:
+    """One parent's full history: their chats plus every alert / summary sent to the family about them."""
+    with get_session() as session:
+        parent = session.get(Parent, parent_id)
+        if parent is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Parent not found")
+        start, end = _day_range(day)
+        rows = MessageDAO(session).history(parent_id=parent_id, before=before, start=start, end=end, limit=limit + 1)
+        return ConversationOut(
+            family=_family_out(parent.family),
+            parent=_parent_brief(parent),
+            messages=[MessageOut.model_validate(m) for m in rows[-limit:]],
+            has_more=len(rows) > limit,
+        )
+
+
+@router.post("/parents/{parent_id}/resend-invites")
+def resend_invites(parent_id: uuid.UUID) -> dict[str, int]:
+    """Re-send the consent request (if still awaiting) and invites to pending emergency contacts."""
+    with get_session() as session:
+        parent = session.get(Parent, parent_id)
+        if parent is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Parent not found")
+        return signup_service.send_invites(session, parent)
+
+
+@router.get("/families/{family_id}/conversation/days", response_model=list[ConversationDay])
+def family_conversation_days(family_id: uuid.UUID) -> list[ConversationDay]:
+    with get_session() as session:
+        rows = MessageDAO(session).days(tz=settings.parent_timezone, family_id=family_id)
+        return [ConversationDay(day=d, count=n) for d, n in rows]
+
+
+@router.get("/parents/{parent_id}/conversation/days", response_model=list[ConversationDay])
+def parent_conversation_days(parent_id: uuid.UUID) -> list[ConversationDay]:
+    with get_session() as session:
+        rows = MessageDAO(session).days(tz=settings.parent_timezone, parent_id=parent_id)
+        return [ConversationDay(day=d, count=n) for d, n in rows]

@@ -1,0 +1,128 @@
+=====================================================================
+  ALONGSIDE — TECH STACK
+  AI WhatsApp care companion for elderly parents (project folder: carecall)
+  Last updated: 4 October 2026
+=====================================================================
+
+
+1. OVERVIEW
+---------------------------------------------------------------------
+  Parent (WhatsApp)  <-->  Meta WhatsApp Cloud API  <-->  Cloudflare Tunnel
+        <-->  Backend (Python / FastAPI)  <-->  PostgreSQL
+                      |
+                      +-->  Google Gemini (understanding, replies, voice)
+                      |
+  Staff portal + sign-up website (Next.js)  <-->  Backend REST API
+
+
+2. BACKEND  (folder: backend/)
+---------------------------------------------------------------------
+  Language ........... Python 3.12
+  Web framework ...... FastAPI 0.115            (REST API + WhatsApp webhook)
+  Server ............. Uvicorn 0.32              (run with ONE worker)
+  Data validation .... Pydantic 2.13 + pydantic-settings
+  ORM ................ SQLAlchemy 2.0
+  Migrations ......... Alembic 1.14              (alembic/versions/0001..0004)
+  DB driver .......... psycopg 3.2
+  HTTP client ........ httpx 0.28                (WhatsApp Cloud API calls)
+  AI SDK ............. google-genai 2.28         (Gemini)
+  Scheduler .......... APScheduler 3.10          (check-ins, reminders, follow-ups,
+                                                  summaries, alert escalation)
+  Auth ............... PyJWT 2 (login tokens) + scrypt password hashing (stdlib)
+  Audio conversion ... imageio-ffmpeg 0.6        (bundled ffmpeg: AI voice -> OGG/Opus)
+
+  Code structure (app/):
+    main.py ............ FastAPI app, CORS, routers, scheduler start/stop
+    config.py .......... all settings from .env
+    db.py .............. engine, Base, get_session()
+    prompt.py .......... ALL AI prompts and fixed message texts
+    models/ ............ SQLAlchemy tables
+    schemas/ ........... Pydantic request/response + AI output models
+    dao/ ............... database access only (one DAO per table)
+    services/ .......... business logic (signup, check-ins, replies, alerts,
+                         summaries, AI, voice, WhatsApp, conversation history,
+                         auth, monitoring, scheduler)
+    routes/ ............ signup, webhook, auth, users, admin, family details,
+                         legal pages (privacy/terms), health
+
+
+3. FRONTEND  (folder: frontend/)
+---------------------------------------------------------------------
+  Framework .......... Next.js 15.5 (App Router)
+  UI library ......... React 19
+  Language ........... TypeScript 5.9 (TSX)
+  Animations ......... GSAP 3.15 (+ @gsap/react)  and  Framer Motion 12
+  Icons .............. lucide-react
+  Styling ............ plain CSS with design tokens (app/globals.css),
+                       forest/sage palette, DM Sans font
+  Runtime ............ Node.js 24
+
+  Pages:
+    /          landing page
+    /signup    5-step family sign-up wizard
+    /login     staff login
+    /admin     staff portal: conversations (day filter), family details
+               (view + edit), team management, account
+
+
+4. DATABASE
+---------------------------------------------------------------------
+  PostgreSQL 18 (local), database "carecall", user "carecall"
+  Tables: families, parents, medicines, contacts, profiles, messages,
+          daily_checks, memories, alerts, users
+  Row Level Security enabled on all tables (only the backend can read them)
+
+
+5. AI  (Google Gemini)
+---------------------------------------------------------------------
+  Main text model .... gemini-3.8-flash        (understand replies, profiles,
+                                                greetings, summaries)
+  Backup text model .. gemini-3.5-flash        (used automatically on 429/503)
+  Voice (TTS) ........ gemini-3.8-flash-tts
+  Backup voice ....... gemini-3.1-flash-tts-preview
+  Live (future calls)  gemini-3.8-live
+  Features: retries + backup model + 5-minute cooldown for busy models,
+            strict JSON output schema, low "thinking" level for speed,
+            last 10 messages of conversation as context
+  Languages offered: Hindi, English, Tamil, Telugu, Marathi, Bengali,
+            Gujarati, Kannada, Malayalam, Punjabi, Odia
+
+
+6. MESSAGING  (Meta WhatsApp Business Platform — Cloud API, Graph API v21.0)
+---------------------------------------------------------------------
+  Sender number ...... +91 72041 66922, display name "AlongSide"
+  Account ............ SLV WhatsApp Business Account (temporary, testing)
+  Meta app ........... "SLV auto consultant" (webhook -> Alongside)
+  Message types ...... text, voice notes (OGG/Opus), interactive reply
+                       buttons, approved templates (5, under review)
+  Webhook security ... X-Hub-Signature-256 verified with the app secret
+  Delivery tracking .. sent / delivered / read / failed (+ reason)
+
+
+7. HOSTING / NETWORKING  (current: local development)
+---------------------------------------------------------------------
+  Runs on ............ developer laptop (Windows 11)
+  Public URL ......... Cloudflare quick tunnel (cloudflared) -> localhost:8000
+                       NOTE: the URL changes on every restart; Meta webhook and
+                       privacy URL must then be updated.
+  Planned ............ cloud hosting (e.g. Railway / Render) + managed Postgres,
+                       fixed domain, automatic DB backups
+
+
+8. SECURITY
+---------------------------------------------------------------------
+  - Secrets only in backend/.env (git-ignored); never in code
+  - Staff roles: super_admin, admin; JWT sessions (12 h); login lock after
+    5 wrong attempts; scrypt password hashes
+  - WhatsApp webhook signature verification
+  - Parent consent before any daily messages; STOP to opt out
+  - Privacy policy and terms served at /privacy and /terms
+
+
+9. RUNNING LOCALLY
+---------------------------------------------------------------------
+  Backend:   cd backend  &&  .venv/Scripts/uvicorn app.main:app --reload --port 8000
+  Frontend:  cd frontend &&  npm run dev            (http://localhost:3000)
+  Tunnel:    cloudflared tunnel --url http://localhost:8000
+  Migrate:   cd backend  &&  .venv/Scripts/alembic upgrade head
+  Env check: cd backend  &&  .venv/Scripts/python -m app.check_env
