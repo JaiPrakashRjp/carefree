@@ -56,7 +56,7 @@ export async function authFetch<T>(path: string, init: RequestInit = {}): Promis
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(init.headers ?? {}) },
     });
   } catch {
-    throw new Error("Could not reach the Alongside server. Is the backend running?");
+    throw new Error("Could not reach the ParentVox server. Is the backend running?");
   }
   if (res.status === 401) {
     clearToken();
@@ -75,7 +75,7 @@ export async function login(email: string, password: string): Promise<StaffUser>
       body: JSON.stringify({ email, password }),
     });
   } catch {
-    throw new Error("Could not reach the Alongside server. Is the backend running?");
+    throw new Error("Could not reach the ParentVox server. Is the backend running?");
   }
   if (!res.ok) throw new Error(await errorMessage(res));
   const body = (await res.json()) as { access_token: string; user: StaffUser };

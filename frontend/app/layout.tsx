@@ -5,7 +5,7 @@ import "./globals.css";
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Alongside: daily care for parents living alone",
+  title: "ParentVox: daily care for parents living alone",
   description:
     "An AI companion that checks on your parents every day on WhatsApp, in their language, and alerts you when something is wrong.",
 };

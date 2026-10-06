@@ -39,7 +39,7 @@ export async function submitSignup(form: SignupForm): Promise<SignupResponse> {
       body: JSON.stringify(toPayload(form)),
     });
   } catch {
-    throw new ApiError("Could not reach Alongside. Please check your internet and try again.");
+    throw new ApiError("Could not reach ParentVox. Please check your internet and try again.");
   }
 
   const body = await res.json().catch(() => ({}));

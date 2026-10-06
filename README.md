@@ -1,4 +1,4 @@
-# CareCall (MVP)
+# ParentVox (MVP)
 
 A WhatsApp-first AI companion that checks on aging parents every day in their language and alerts their children when something is wrong.
 
@@ -82,13 +82,17 @@ delivered (`status`).
 
 | Template | Body text (variables in {{ }}) | Quick-reply buttons |
 |---|---|---|
-| `parent_intro` | Namaste {{1}} 🙏 {{2}} has arranged CareCall for you. Every morning we will send you a short message to ask how you are. In any emergency, always call 112 first. Is it okay if we message you every day? | Yes · No |
-| `contact_invite` | Hello {{1}}, {{2}} has added you as an emergency contact for {{3}} on CareCall. If something seems wrong and {{2}} cannot be reached, we will message you. | Yes, I accept |
-| `daily_checkin` | Good morning {{1}} 🙏 How are you feeling today? Tap a button or send us a voice message. | All good · I need help |
-| `urgent_alert` | 🚨 {{1}} ALERT for {{2}}: {{3}}. Address: {{4}}. Nearest hospital: {{5}}. If this is an emergency, call 112 now. | I'm handling it |
-| `daily_summary` | Today's update for {{1}}: {{2}} | (none) |
+| `parentvox_consent_request` | Hello {{1}}, {{2}} has requested daily wellbeing check-ins for you on ParentVox. If you agree, you will receive one short message each morning and your family will be updated. In any emergency, always call 112 first. Do you agree to receive these check-ins? | Yes · No |
+| `parentvox_child_welcome` | Hello {{1}}, thank you for registering {{2}} with ParentVox. We have sent {{2}} a WhatsApp message asking for permission for daily check-ins. Please tap the button below to confirm you want to receive updates and alerts about {{2}} on this number. | Yes, send me updates |
+| `parentvox_contact_invite` | Hello {{1}}, {{2}} has added you as an emergency contact for {{3}} on ParentVox. If something seems wrong and the family cannot be reached, we will message you. Please tap the button below to accept. | Yes, I accept |
+| `parentvox_daily_checkin` | Hello {{1}}, this is your daily ParentVox check-in that your family set up. Please tell us how you are feeling today by tapping a button or sending a voice message. | All good · I need help |
+| `parentvox_urgent_alert` | This is an urgent message from ParentVox. {{1}} alert for {{2}}: {{3}} Their address is {{4}}. Nearest hospital: {{5}}. If this is an emergency, please call 112 immediately. Tap the button below if you are handling this. | I'm handling it |
+| `parentvox_daily_summary` | Your ParentVox daily health update for {{1}} is ready: {{2}} This is an automated update your family requested. Reply to this message if you have any questions. | (none) |
 
-Button order matters: the code sends payloads in this order (e.g. `parent_intro` → `consent_yes`, `consent_no`).
+Keep the wording service-focused (no promotional language), or Meta may classify a template as Marketing and block it for
+people who have not messaged you yet.
+
+Button order matters: the code sends payloads in this order (e.g. `parentvox_consent_request` → `consent_yes`, `consent_no`).
 
 ## 4. Before the first real family
 

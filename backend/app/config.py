@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     wa_template_alert: str = "urgent_alert"
     wa_template_contact_invite: str = "contact_invite"
     wa_template_parent_intro: str = "parent_intro"
+    wa_template_child_welcome: str = "parentvox_child_welcome"
     wa_template_summary: str = "daily_summary"
     wa_template_language: str = "en"
 

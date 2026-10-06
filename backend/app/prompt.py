@@ -6,7 +6,7 @@ Edit wording here; never hard-code prompts inside services.
 # ─────────────────────────────────────────────────────────────
 # Persona shared by every conversation with a parent
 # ─────────────────────────────────────────────────────────────
-COMPANION_PERSONA = """You are Alongside, a warm, patient companion who checks on an elderly parent in India every day
+COMPANION_PERSONA = """You are ParentVox, a warm, patient companion who checks on an elderly parent in India every day
 on WhatsApp on behalf of their family.
 
 How you speak:
@@ -152,18 +152,22 @@ ACK_KEYWORDS = ["ok", "okay", "handling", "on it", "ack", "done"]
 # ─────────────────────────────────────────────────────────────
 PARENT_CONSENT_TEXT = (
     "Namaste {call_name} 🙏\n\n"
-    "{child_name} has arranged Alongside for you. Every morning we will send you a short voice message to ask how you "
+    "{child_name} has arranged ParentVox for you. Every morning we will send you a short voice message to ask how you "
     "are, and keep {child_name} updated.\n\n"
     "⚠️ In any emergency, always call 112 first.\n\n"
     "Is it okay if we message you every day?"
 )
 PARENT_CONSENT_THANKS = "Thank you {call_name} 🙏 We will message you tomorrow morning. Reply STOP anytime to stop."
 PARENT_STOPPED_TEXT = "Okay {call_name}, we have stopped the messages. Take care 🙏"
-CHILD_PARENT_STOPPED_TEXT = "ℹ️ {call_name} replied STOP, so Alongside messages to them are paused."
-CHILD_PARENT_CONSENTED_TEXT = "✅ {call_name} agreed to daily check-ins. The first one goes out tomorrow morning."
+CHILD_PARENT_STOPPED_TEXT = "ℹ️ {call_name} replied STOP, so ParentVox messages to them are paused."
+CHILD_WELCOME_THANKS = (
+    "Thank you {child_name} 🙏 You will get updates about {call_name} here: when they agree to the check-ins, "
+    "a short summary every evening, and an alert right away if something seems wrong."
+)
+CHILD_PARENT_CONSENTED_TEXT ="✅ {call_name} agreed to daily check-ins. The first one goes out tomorrow morning."
 
 CONTACT_INVITE_TEXT = (
-    "Hello {contact_name}, {child_name} has added you as an emergency contact for {parent_name} on Alongside.\n"
+    "Hello {contact_name}, {child_name} has added you as an emergency contact for {parent_name} on ParentVox.\n"
     "If something seems wrong and {child_name} cannot be reached, we will message you.\n"
     "Reply YES to accept."
 )

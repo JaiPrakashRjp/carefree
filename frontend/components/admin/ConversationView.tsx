@@ -13,11 +13,11 @@ const time = (iso: string) =>
 const dayKey = (iso: string) => localDay(iso);
 
 function label(m: MessageOut): string {
-  if (m.direction === "outbound") return `Alongside → ${PARTY_LABEL[m.party]}`;
+  if (m.direction === "outbound") return `ParentVox → ${PARTY_LABEL[m.party]}`;
   return `${PARTY_LABEL[m.party]}${m.phone ? ` · ${m.phone}` : ""}`;
 }
 
-/** Chat timeline, newest first: what people sent on the left, what Alongside sent on the right. */
+/** Chat timeline, newest first: what people sent on the left, what ParentVox sent on the right. */
 export function ConversationView({ messages: oldestFirst }: { messages: MessageOut[] }) {
   const messages = [...oldestFirst].reverse();
   if (messages.length === 0) {

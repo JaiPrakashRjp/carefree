@@ -34,7 +34,7 @@ async def receive(request: Request, background: BackgroundTasks) -> dict:
     for entry in payload.get("entry", []):
         for change in entry.get("changes", []):
             value = change.get("value", {})
-            # One WhatsApp account can hold several numbers (e.g. SLV's own number + Alongside).
+            # One WhatsApp account can hold several numbers (e.g. SLV's own number + ParentVox).
             # Only handle messages and receipts for OUR number; leave the others alone.
             number_id = value.get("metadata", {}).get("phone_number_id")
             if number_id and number_id != settings.whatsapp_phone_number_id:

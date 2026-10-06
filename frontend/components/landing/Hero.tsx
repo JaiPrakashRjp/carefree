@@ -60,7 +60,7 @@ export function Hero() {
             ))}
           </h1>
           <p className="lead">
-            Every morning, Alongside sends your mother or father a warm WhatsApp voice note in their own language. We
+            Every morning, ParentVox sends your mother or father a warm WhatsApp voice note in their own language. We
             listen to their reply, send you a short update, and alert you immediately if something is wrong.
           </p>
           <div className="hero-cta">

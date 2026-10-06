@@ -90,8 +90,24 @@ def onboard(parent_id: uuid.UUID) -> None:
         parent = session.get(Parent, parent_id)
         if parent is None:
             return
+        send_child_welcome(session, parent)
         profile_service.build_and_save(session, parent.family, parent)
         send_invites(session, parent)
+
+
+def send_child_welcome(session: Session, parent: Parent) -> None:
+    """Welcome the child who signed up. Their "Yes" tap opens the 24h window, so later updates reach them."""
+    try:
+        convo.send_template(
+            session,
+            convo.child_party(parent),
+            settings.wa_template_child_welcome,
+            [parent.family.child_name, parent.call_name],
+            button_payloads=["child_welcome_yes"],
+        )
+    except Exception:
+        log.exception("Child welcome failed")
+        notify_admin(f"Welcome message to {parent.family.child_name} ({parent.family.whatsapp}) could not be sent")
 
 
 def send_invites(session: Session, parent: Parent) -> dict[str, int]:

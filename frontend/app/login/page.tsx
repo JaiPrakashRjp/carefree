@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/LoginForm";
 
-export const metadata: Metadata = { title: "Team login: Alongside", robots: { index: false } };
+export const metadata: Metadata = { title: "Team login: ParentVox", robots: { index: false } };
 
 export default function LoginPage() {
   return <LoginForm />;

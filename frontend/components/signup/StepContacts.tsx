@@ -79,14 +79,14 @@ export function StepContacts({ form, update, errors }: StepProps) {
         <label className="toggle">
           <input type="checkbox" checked={form.consent.parent_agrees} onChange={(e) => setConsent("parent_agrees", e.target.checked)} />
           <span>
-            My parent knows about Alongside and agrees to receive daily WhatsApp messages.
+            My parent knows about ParentVox and agrees to receive daily WhatsApp messages.
             {errors["consent.parent_agrees"] && <span className="err"> (required)</span>}
           </span>
         </label>
         <label className="toggle">
           <input type="checkbox" checked={form.consent.not_medical_advice} onChange={(e) => setConsent("not_medical_advice", e.target.checked)} />
           <span>
-            I understand Alongside is <strong>not</strong> a medical or emergency service. In an emergency, call 112.
+            I understand ParentVox is <strong>not</strong> a medical or emergency service. In an emergency, call 112.
             {errors["consent.not_medical_advice"] && <span className="err"> (required)</span>}
           </span>
         </label>

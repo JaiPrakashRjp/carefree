@@ -20,7 +20,7 @@ def notify_admin(text: str) -> None:
     if not settings.admin_whatsapp:
         return
     try:
-        whatsapp.send_text(settings.admin_whatsapp, f"🛠 Alongside admin\n{text}")
+        whatsapp.send_text(settings.admin_whatsapp, f"🛠 ParentVox admin\n{text}")
     except Exception:
         log.exception("Could not notify admin")
 

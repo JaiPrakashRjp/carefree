@@ -260,15 +260,15 @@ CONTEXT_MESSAGES = 10  # how many earlier messages the AI sees
 
 
 def _recent_conversation(session: Session, parent: Parent, exclude_id: uuid.UUID) -> str:
-    """Last few messages between the parent and Alongside, as plain lines for the AI prompt."""
+    """Last few messages between the parent and ParentVox, as plain lines for the AI prompt."""
     lines = []
     for m in MessageDAO(session).history(parent_id=parent.id, limit=CONTEXT_MESSAGES + 1):
         if m.id == exclude_id or m.party != "parent" or m.status == "failed":
             continue
         text = (m.transcript or m.content or "").replace("\n", " ").strip()
-        if not text or text.startswith(("consent_", "med_", "checkin_", "ack_")) or text == "help":
+        if not text or text.startswith(("consent_", "med_", "checkin_", "ack_", "child_welcome_")) or text == "help":
             continue  # button ids carry no conversational meaning
-        who = parent.call_name if m.direction == "inbound" else "Alongside"
+        who = parent.call_name if m.direction == "inbound" else "ParentVox"
         lines.append(f"- {who}: {text[:300]}")
     return "\n".join(lines[-CONTEXT_MESSAGES:])
 
@@ -320,7 +320,7 @@ def _handle_contact_or_child(session: Session, phone: str, msg: dict) -> bool:
         alert_uuid = _uuid_or_none(alert_id)
         alert = AlertDAO(session).get(alert_uuid) if alert_uuid else None
         if alert:
-            alert_service.acknowledge(session, alert, "Alongside team", phone)
+            alert_service.acknowledge(session, alert, "ParentVox team", phone)
         return True
 
     if not (family or contacts):
@@ -344,6 +344,18 @@ def _handle_contact_or_child(session: Session, phone: str, msg: dict) -> bool:
                 if parent and message.family_id == parent.family_id:
                     message.parent_id = parent.id
             return True
+
+    # Child confirming the welcome message: from now on we can send them updates.
+    if family and kind == "button" and value == "child_welcome_yes":
+        parent = family.parents[0] if family.parents else None
+        convo.try_send_text(
+            session,
+            Party(family.id, parent.id if parent else None, "child", phone, family.child_name),
+            prompt.CHILD_WELCOME_THANKS.format(
+                child_name=family.child_name, call_name=parent.call_name if parent else "your parent"
+            ),
+        )
+        return True
 
     # Emergency contact accepting the invite.
     if contacts and ((kind == "button" and value == "contact_yes") or (kind == "text" and _is(value, prompt.YES_KEYWORDS))):

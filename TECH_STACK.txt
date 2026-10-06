@@ -92,7 +92,7 @@
 ---------------------------------------------------------------------
   Sender number ...... +91 72041 66922, display name "AlongSide"
   Account ............ SLV WhatsApp Business Account (temporary, testing)
-  Meta app ........... "SLV auto consultant" (webhook -> Alongside)
+  Meta app ........... "SLV auto consultant" (webhook -> ParentVox)
   Message types ...... text, voice notes (OGG/Opus), interactive reply
                        buttons, approved templates (5, under review)
   Webhook security ... X-Hub-Signature-256 verified with the app secret

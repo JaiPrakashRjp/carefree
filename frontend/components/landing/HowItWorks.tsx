@@ -79,7 +79,7 @@ export function HowItWorks() {
           </span>
           <h2 style={{ marginTop: 14 }}>Built so no emergency is missed</h2>
           <p style={{ color: "#cfd8cb", lineHeight: 1.6 }}>
-            Alongside is a companion, not a medical service. In any emergency, always call 112 first.
+            ParentVox is a companion, not a medical service. In any emergency, always call 112 first.
           </p>
         </div>
         <ul>

@@ -25,7 +25,7 @@ export function SuccessView({ form }: { form: SignupForm }) {
 
   const name = form.parent.call_name || form.parent.name;
   const steps = [
-    `We've sent ${name} a WhatsApp message asking for permission. Please tell them it's coming from Alongside.`,
+    `We've sent ${name} a WhatsApp message asking for permission. Please tell them it's coming from ParentVox.`,
     "Your emergency contacts will get a message asking them to reply YES.",
     `Once ${name} agrees, the first check-in arrives tomorrow at ${form.parent.checkin_time} (India time).`,
     "Save our WhatsApp number and allow it through Do Not Disturb so urgent alerts can reach you at night.",
@@ -38,7 +38,7 @@ export function SuccessView({ form }: { form: SignupForm }) {
           <Check size={40} strokeWidth={2.5} />
         </div>
         <h1>You&apos;re all set, {form.child.name.split(" ")[0]}!</h1>
-        <p>Alongside will now look after {name} every day and keep you updated on WhatsApp.</p>
+        <p>ParentVox will now look after {name} every day and keep you updated on WhatsApp.</p>
         <div className="next-list">
           {steps.map((s, i) => (
             <div className="next-item" key={i}>

@@ -11,7 +11,7 @@ ROLES = ("super_admin", "admin")
 
 
 class User(Base):
-    """Alongside team member who can log in to the dashboard.
+    """ParentVox team member who can log in to the dashboard.
 
     super_admin — everything, including managing team members.
     admin       — view families and conversation history.

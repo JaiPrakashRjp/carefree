@@ -17,12 +17,12 @@ _STYLE = """
 """
 
 PRIVACY_HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Privacy Policy · Alongside</title>{_STYLE}</head>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Privacy Policy · ParentVox</title>{_STYLE}</head>
 <body><main>
 <h1>Privacy Policy</h1>
 <p class="muted">Last updated: 4 October 2026</p>
 
-<p>Alongside is a daily WhatsApp check-in service for elderly parents, arranged by their family. This policy explains
+<p>ParentVox is a daily WhatsApp check-in service for elderly parents, arranged by their family. This policy explains
 what we collect, why, and your choices.</p>
 
 <h2>What we collect</h2>
@@ -31,7 +31,7 @@ what we collect, why, and your choices.</p>
   <li><b>About the parent:</b> name, preferred name, WhatsApp number, language, address (used only in emergencies),
       health conditions, medicines and nearest hospital.</li>
   <li><b>Emergency contacts:</b> name, phone number and whether they live nearby.</li>
-  <li><b>Messages:</b> WhatsApp messages and voice notes exchanged with Alongside, and their text transcripts.</li>
+  <li><b>Messages:</b> WhatsApp messages and voice notes exchanged with ParentVox, and their text transcripts.</li>
 </ul>
 
 <h2>Why we use it</h2>
@@ -51,11 +51,11 @@ Emergency contacts are asked to accept before they are contacted.</p>
 create voice messages. They process data only to provide these services.</p>
 
 <h2>Storage and security</h2>
-<p>Data is stored in a secured database with access limited to authorised Alongside staff. We keep data only as long as
+<p>Data is stored in a secured database with access limited to authorised ParentVox staff. We keep data only as long as
 needed to provide the service, and delete it on request.</p>
 
 <h2>Not a medical or emergency service</h2>
-<p>Alongside does not give medical advice. In any emergency, always call <b>112</b>.</p>
+<p>ParentVox does not give medical advice. In any emergency, always call <b>112</b>.</p>
 
 <h2>Your rights</h2>
 <p>You can ask to see, correct or delete your data, or stop the service, at any time by replying STOP on WhatsApp or
@@ -66,12 +66,12 @@ contacting us. We follow India's Digital Personal Data Protection Act, 2023.</p>
 </main></body></html>"""
 
 TERMS_HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Terms of Service · Alongside</title>{_STYLE}</head>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Terms of Service · ParentVox</title>{_STYLE}</head>
 <body><main>
 <h1>Terms of Service</h1>
 <p class="muted">Last updated: 4 October 2026</p>
-<p>By signing up for Alongside you confirm that the parent knows about and agrees to receive daily WhatsApp messages.</p>
-<h2>What Alongside is</h2>
+<p>By signing up for ParentVox you confirm that the parent knows about and agrees to receive daily WhatsApp messages.</p>
+<h2>What ParentVox is</h2>
 <p>A companion and check-in service. It is <b>not</b> a medical, nursing or emergency service and does not give medical
 advice. Alerts are best effort and depend on WhatsApp and network availability. In any emergency, call <b>112</b>.</p>
 <h2>Your responsibilities</h2>

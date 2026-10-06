@@ -15,7 +15,7 @@ from app.services.auth_service import AuthError, hash_password, validate_new_pas
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create or reset an Alongside super admin")
+    parser = argparse.ArgumentParser(description="Create or reset an ParentVox super admin")
     parser.add_argument("--email", required=True)
     parser.add_argument("--name", default="Super Admin")
     args = parser.parse_args()

@@ -95,7 +95,7 @@ export function SignupWizard() {
           })}
         </ol>
         <p className="side-foot">
-          Your information is private and used only to care for your parent. Alongside is not an emergency service.
+          Your information is private and used only to care for your parent. ParentVox is not an emergency service.
         </p>
       </aside>
 
@@ -147,7 +147,7 @@ export function SignupWizard() {
                   </>
                 ) : isLast ? (
                   <>
-                    Start Alongside <Check size={18} />
+                    Start ParentVox <Check size={18} />
                   </>
                 ) : (
                   <>

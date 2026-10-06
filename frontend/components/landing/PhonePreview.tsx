@@ -69,7 +69,7 @@ export function PhonePreview() {
         <div className="phone-head">
           <span className="phone-avatar">A</span>
           <div>
-            <div style={{ fontWeight: 600 }}>Alongside</div>
+            <div style={{ fontWeight: 600 }}>ParentVox</div>
             <div style={{ fontSize: 11, opacity: 0.7 }}>Amma ji&apos;s daily check-in</div>
           </div>
         </div>

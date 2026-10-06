@@ -49,7 +49,7 @@ export function StepHealth({ form, update, errors }: StepProps) {
         />
       </Field>
       <div className="notice warn span-2">
-        Alongside never gives medical advice. We only check in and alert your family.
+        ParentVox never gives medical advice. We only check in and alert your family.
       </div>
     </div>
   );

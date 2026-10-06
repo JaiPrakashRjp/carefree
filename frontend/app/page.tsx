@@ -28,7 +28,7 @@ export default function Home() {
         <HowItWorks />
 
         <footer className="footer">
-          <span>© {new Date().getFullYear()} Alongside</span>
+          <span>© {new Date().getFullYear()} ParentVox</span>
           <span>Not a medical or emergency service. In an emergency, call 112.</span>
         </footer>
       </div>
