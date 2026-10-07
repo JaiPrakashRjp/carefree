@@ -167,7 +167,8 @@ curl -fsS "http://127.0.0.1:${API_PORT}/health" >/dev/null \
 # ── 9. nginx (own port only; port 80 stays with SLV) ──
 step "9/9 nginx"
 SITE="parentvox${SFX}"
-cp "deploy/nginx/${SITE}.conf" "/etc/nginx/sites-available/${SITE}"
+# Keep an existing file: certbot adds the HTTPS settings to it, and re-running must not erase them.
+[[ -f "/etc/nginx/sites-available/${SITE}" ]] || cp "deploy/nginx/${SITE}.conf" "/etc/nginx/sites-available/${SITE}"
 ln -sf "/etc/nginx/sites-available/${SITE}" "/etc/nginx/sites-enabled/${SITE}"
 if nginx -t 2>/dev/null; then
   systemctl reload nginx
