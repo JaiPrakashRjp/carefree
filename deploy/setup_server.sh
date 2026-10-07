@@ -6,6 +6,7 @@
 #
 # Safe to run again: steps that are already done are skipped.
 set -euo pipefail
+trap 'echo; echo "❌ Stopped at line $LINENO: $BASH_COMMAND"; echo "Fix it, then run the same command again (finished steps are skipped)."' ERR
 
 ENV="${1:-}"
 [[ "$ENV" == "dev" || "$ENV" == "main" ]] || { echo "Usage: sudo bash $0 dev|main"; exit 1; }
@@ -68,7 +69,8 @@ if ! grep -q "Host github-parentvox" /root/.ssh/config 2>/dev/null; then
   printf '\nHost github-parentvox\n  HostName github.com\n  User git\n  IdentityFile %s\n  IdentitiesOnly yes\n' "$KEY" >> /root/.ssh/config
   chmod 600 /root/.ssh/config
 fi
-ssh-keyscan -q github.com >> /root/.ssh/known_hosts 2>/dev/null
+grep -q "^github.com " /root/.ssh/known_hosts 2>/dev/null || ssh-keyscan -t ed25519,rsa github.com >> /root/.ssh/known_hosts 2>/dev/null || true
+export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes"  # never hang on a prompt
 if [[ ! -d "$DIR/.git" ]]; then
   until git ls-remote "$REPO" >/dev/null 2>&1; do
     echo
