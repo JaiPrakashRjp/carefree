@@ -143,7 +143,11 @@ cat "$WEB_ENV"
 step "6/9 Database tables"
 (cd backend && ../venv/bin/alembic upgrade head)
 read -rp "Create a team (admin) login now? [y/N] " MK
-if [[ "${MK,,}" == "y" ]]; then (cd backend && ../venv/bin/python -m app.create_superadmin); fi
+if [[ "${MK,,}" == "y" ]]; then
+  read -rp "  Admin email: " ADMIN_EMAIL
+  read -rp "  Admin name: " ADMIN_NAME
+  (cd backend && ../venv/bin/python -m app.create_superadmin --email "$ADMIN_EMAIL" --name "${ADMIN_NAME:-Admin}")
+fi
 
 # ── 7. Build the website ──
 step "7/9 Build website (takes a few minutes)"
