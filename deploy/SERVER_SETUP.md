@@ -8,11 +8,21 @@ Same server as SLV (`187.127.186.206`). SLV is not touched: ParentVox uses its o
 | API (gunicorn, 1 worker) | `127.0.0.1:8100` · `parentvox-api` | `127.0.0.1:8101` · `parentvox-api-dev` |
 | Website (Next.js) | `127.0.0.1:3100` · `parentvox-web` | `127.0.0.1:3101` · `parentvox-web-dev` |
 | Database | `parentvox` | `parentvox_dev` |
-| Public (nginx) | `parentvox.in` · `http://187.127.186.206:8200` | `dev.parentvox.in` · `http://187.127.186.206:8201` |
+| Public (nginx) | `http://187.127.186.206:8200` → later `parentvox.in` | `http://187.127.186.206:8201` → later `dev.parentvox.in` |
 
 After this setup, every `git push` to `main` or `dev` deploys automatically (`.github/workflows/deploy.yml`).
 
 Run everything below as **root** on the server. Do steps 2–5 twice: once for `main` (production), once for `dev`.
+
+## 0. Safety check first (SLV keeps running)
+
+Nothing here changes SLV, but check that the shared pieces are free before you start:
+
+```bash
+ss -ltnp | grep -E ':(8100|8101|3100|3101|8200|8201)' || echo "ports free"   # must print "ports free"
+node -v 2>/dev/null || echo "no node yet"   # if SLV already uses Node, keep its version: skip the Node install in step 1
+ls /etc/nginx/sites-enabled/                  # note SLV's site file name
+```
 
 ## 1. Packages (skip what SLV already installed)
 
@@ -107,21 +117,25 @@ cp /opt/parentvox/deploy/nginx/parentvox.conf     /etc/nginx/sites-available/par
 cp /opt/parentvox/deploy/nginx/parentvox-dev.conf /etc/nginx/sites-available/parentvox-dev
 ln -s /etc/nginx/sites-available/parentvox     /etc/nginx/sites-enabled/
 ln -s /etc/nginx/sites-available/parentvox-dev /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
+nginx -t && systemctl reload nginx   # only reloads if the config test passes; SLV keeps serving either way
 ufw allow 8200 && ufw allow 8201     # only if ufw is on; open them in the cloud firewall too
+curl -I http://187.127.186.206/      # SLV must still answer exactly as before
 ```
+
+ParentVox listens **only** on ports 8200/8201 here. It does not touch port 80, which SLV's app uses.
 
 ## 7. Domain + HTTPS (needed for the WhatsApp webhook)
 
 Meta only accepts an **https** webhook URL, so production needs the domain:
 
 1. At your domain registrar, add **A records**: `parentvox.in`, `www.parentvox.in` and `dev.parentvox.in` → `187.127.186.206`.
-2. Free certificates:
+2. **Protect SLV first:** in SLV's nginx site file, change its `listen 80;` to `listen 80 default_server;`, so traffic to the bare IP always stays with SLV. Then uncomment `listen 80;` in both ParentVox configs and run `nginx -t && systemctl reload nginx`.
+3. Free certificates:
    ```bash
    apt install -y certbot python3-certbot-nginx
    certbot --nginx -d parentvox.in -d www.parentvox.in -d dev.parentvox.in
    ```
-3. Meta → WhatsApp → Configuration → Webhook: `https://parentvox.in/webhooks/whatsapp` (no more ngrok).
+4. Meta → WhatsApp → Configuration → Webhook: `https://parentvox.in/webhooks/whatsapp` (no more ngrok).
 
 ## 8. GitHub secrets
 
