@@ -18,3 +18,7 @@ out/
 Thumbs.db
 .vscode/
 *.tsbuildinfo
+
+# Server-only website settings (deploy/SERVER_SETUP.md)
+.env*.local
+!.env*.local.example

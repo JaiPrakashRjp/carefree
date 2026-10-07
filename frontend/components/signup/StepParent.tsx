@@ -1,4 +1,7 @@
+import type { CountryCode } from "libphonenumber-js";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { PhoneInput, TimeZoneSelect } from "@/components/ui/PhoneInput";
+import { TimePair } from "@/components/ui/TimePair";
 import { LANGUAGES, LIVES_WITH, PHONE_HINT } from "@/lib/constants";
 import type { ParentForm } from "@/lib/types";
 import type { StepProps } from "./stepProps";
@@ -17,11 +20,12 @@ export function StepParent({ form, update, errors }: StepProps) {
         <Input value={p.call_name} onChange={(e) => set("call_name", e.target.value)} placeholder="Amma ji" invalid={!!errors["parent.call_name"]} />
       </Field>
       <Field label="Parent's WhatsApp number" error={errors["parent.whatsapp"]} hint={PHONE_HINT}>
-        <Input
+        <PhoneInput
           value={p.whatsapp}
-          onChange={(e) => set("whatsapp", e.target.value)}
-          placeholder="+91 98765 43210"
-          inputMode="tel"
+          onChange={(v) => set("whatsapp", v)}
+          onCountryChange={(code) => set("countryCode", code)}
+          defaultCountry={(p.countryCode ?? "IN") as CountryCode}
+          placeholder="98765 43210"
           invalid={!!errors["parent.whatsapp"]}
         />
       </Field>
@@ -59,9 +63,15 @@ export function StepParent({ form, update, errors }: StepProps) {
           invalid={!!errors["parent.address"]}
         />
       </Field>
-      <Field label="Morning message time (India time)" hint="When should the daily check-in arrive?">
-        <Input type="time" value={p.checkin_time} onChange={(e) => set("checkin_time", e.target.value)} />
+      <Field label="Parent's time zone" hint="Their messages and medicine reminders follow this time.">
+        <TimeZoneSelect country={p.countryCode ?? "IN"} value={p.timezone} onChange={(tz) => set("timezone", tz)} />
       </Field>
+      <Field label="Good morning message time (their time)" error={errors["parent.checkin_time"]} hint="A warm greeting every day.">
+        <Input type="time" value={p.checkin_time} onChange={(e) => set("checkin_time", e.target.value)} invalid={!!errors["parent.checkin_time"]} />
+      </Field>
+      <div className="span-2">
+        <TimePair hhmm={p.checkin_time} parentTz={p.timezone} childTz={form.child.timezone} parentName={p.call_name} />
+      </div>
     </div>
   );
 }

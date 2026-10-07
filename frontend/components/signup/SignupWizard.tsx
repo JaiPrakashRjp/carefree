@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, HeartPulse, Loader2, Pill, User, UserRoun
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
 import { ApiError, submitSignup } from "@/lib/api";
+import { countryByCode, countryForZone } from "@/lib/countries";
 import type { SignupForm } from "@/lib/types";
 import { type Errors, normalise, validateStep } from "@/lib/validation";
 import { newContact, StepContacts } from "./StepContacts";
@@ -18,13 +19,19 @@ const STEPS = [
   { title: "About you", sub: "So we know where to send updates and alerts.", icon: User, Component: StepYou },
   { title: "Your parent", sub: "Who we will check on every day.", icon: UserRound, Component: StepParent },
   { title: "Health", sub: "So the companion knows what to watch for.", icon: HeartPulse, Component: StepHealth },
-  { title: "Medicines", sub: "We ask about these at the right time each day.", icon: Pill, Component: StepMedicines },
+  { title: "Medicines", sub: "A reminder at the exact time for each one.", icon: Pill, Component: StepMedicines },
   { title: "Emergency contacts", sub: "Who we alert if you can't be reached.", icon: Users, Component: StepContacts },
 ];
 
 const initialForm = (): SignupForm => ({
-  child: { name: "", relation: "", whatsapp: "", country: "", city: "", timezone: "Asia/Kolkata" },
-  parent: { name: "", call_name: "", whatsapp: "", language: "", lives_with: "alone", address: "", checkin_time: "09:00" },
+  child: {
+    name: "", relation: "", whatsapp: "", country: "India", countryCode: "IN", city: "", timezone: "Asia/Kolkata",
+    summary_time: "19:00", email: "", password: "",
+  },
+  parent: {
+    name: "", call_name: "", whatsapp: "", language: "", lives_with: "alone", address: "", checkin_time: "09:00",
+    timezone: "Asia/Kolkata", countryCode: "IN",
+  },
   health: { conditions: [], other_conditions: "", hospital_name: "", hospital_phone: "" },
   medicines: [newMedicine()],
   contacts: [newContact(), newContact()],
@@ -40,10 +47,16 @@ export function SignupWizard() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  // Detect the child's time zone in the browser (after mount, to avoid a hydration mismatch).
+  // Pre-fill the child's country and time zone from the browser (after mount, to avoid a hydration mismatch).
   useEffect(() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz) setForm((f) => ({ ...f, child: { ...f.child, timezone: tz } }));
+    const code = tz ? countryForZone(tz) : undefined;
+    if (tz && code) {
+      setForm((f) => ({
+        ...f,
+        child: { ...f.child, timezone: tz, countryCode: code, country: countryByCode(code)?.name ?? f.child.country },
+      }));
+    }
   }, []);
 
   const update = (fn: (draft: SignupForm) => SignupForm) => setForm((f) => fn(f));

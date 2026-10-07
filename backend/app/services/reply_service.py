@@ -7,9 +7,11 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-from app import prompt
+from app import i18n, prompt
 from app.config import settings
-from app.dao import AlertDAO, ContactDAO, DailyCheckDAO, FamilyDAO, MedicineDAO, MemoryDAO, MessageDAO, ParentDAO
+from app.dao import (
+    AlertDAO, ContactDAO, DailyCheckDAO, FamilyDAO, MedicineDAO, MedicineDoseDAO, MemoryDAO, MessageDAO, ParentDAO,
+)
 from app.db import get_session
 from app.models import DailyCheck, Message, Parent
 from app.schemas import ReplyAnalysis
@@ -135,7 +137,7 @@ def _handle_parent(session: Session, parent: Parent, msg: dict) -> None:
         _stop(session, parent)
         return
 
-    check = DailyCheckDAO(session).get_or_create(parent.id, parent_today())
+    check = DailyCheckDAO(session).get_or_create(parent.id, parent_today(parent))
     check.replied = True
 
     if kind == "button":
@@ -145,12 +147,6 @@ def _handle_parent(session: Session, parent: Parent, msg: dict) -> None:
     elif kind == "voice" and media_id:
         audio = whatsapp.download_media(media_id)
         _analyse_and_respond(session, parent, check, inbound, audio=audio)
-
-    # The window is open now: ask about medicines due in this slot (once per slot per day).
-    try:
-        checkin_service.ask_medicines(session, parent, checkin_service.current_slot())
-    except Exception:
-        log.exception("Could not ask medicines for %s", parent.id)
 
 
 def _handle_consent(session: Session, parent: Parent, kind: str, value: str | None) -> None:
@@ -185,7 +181,7 @@ def _help_pressed(session: Session, parent: Parent) -> None:
     convo.send_text(
         session,
         convo.parent_party(parent),
-        f"{parent.call_name}, we are informing your family right now. If it is an emergency, please call 112. 🙏",
+        i18n.t("help_reply", parent.language, name=parent.call_name),
     )
 
 
@@ -193,18 +189,17 @@ def _handle_button(session: Session, parent: Parent, check: DailyCheck, button_i
     if button_id == "checkin_ok":
         checkin_service.send_greeting(session, parent)
         return
-    match = re.fullmatch(r"med_(taken|notyet)_(morning|afternoon|night)", button_id)
+    match = re.fullmatch(r"med_(taken|notyet)_([0-9a-f-]{36})", button_id)
     if not match:
         return
-    status, slot = match.groups()
-    names = [m.name for m in MedicineDAO(session).due_at(parent.id, slot)]
-    if status == "taken":
-        check.medicines_taken = sorted(set(check.medicines_taken) | set(names))
-        check.medicines_missed = sorted(set(check.medicines_missed) - set(names))
-        convo.send_text(session, convo.parent_party(parent), f"Very good {parent.call_name} 👍")
-    else:
-        check.medicines_missed = sorted(set(check.medicines_missed) | set(names))
-        convo.send_text(session, convo.parent_party(parent), f"Okay {parent.call_name}, please take it when you can 🙏")
+    status, dose_id = match.groups()
+    dose = MedicineDoseDAO(session).get(uuid.UUID(dose_id))
+    if dose is None or dose.parent_id != parent.id:
+        return
+    taken = status == "taken"
+    checkin_service.record_dose_answer(session, parent, dose, taken)
+    key = "very_good" if taken else "not_yet_reply"
+    convo.send_text(session, convo.parent_party(parent), i18n.t(key, parent.language, name=parent.call_name))
 
 
 def _analyse_and_respond(
@@ -216,20 +211,22 @@ def _analyse_and_respond(
     audio: tuple[bytes, str] | None = None,
 ) -> None:
     profile = profile_service.get_profile(session, parent)
-    medicines = [f"{m.name} ({', '.join(m.times)}){' CRITICAL' if m.critical else ''}"
-                 for m in MedicineDAO(session).list_for_parent(parent.id)]
+    medicines = [
+        f"{checkin_service.medicine_label(m)}, {m.kind}, at {', '.join(m.times)}{' CRITICAL' if m.critical else ''}"
+        for m in MedicineDAO(session).list_for_parent(parent.id)
+    ]
     memories = [m.fact for m in MemoryDAO(session).recent(parent.id)]
     conversation = _recent_conversation(session, parent, exclude_id=inbound.id)
 
     try:
         result = ai.understand_reply(
-            profile, medicines, memories, parent_today().isoformat(),
+            profile, medicines, memories, parent_today(parent).isoformat(),
             audio=audio, text=text, child_name=parent.family.child_name.strip(), conversation=conversation,
         )
     except Exception:
         log.exception("AI could not understand reply from %s", parent.id)
         notify_admin(f"AI failed on a reply from {parent.name}. Please check it manually.")
-        result = ReplyAnalysis(transcript=text or "", reply_text=f"Thank you {parent.call_name} 🙏")
+        result = ReplyAnalysis(transcript=text or "", reply_text=i18n.t("thanks", parent.language, name=parent.call_name))
 
     # Keyword safety net on top of the AI: never miss an obvious emergency.
     keyword = contains_danger_keyword(f"{text or ''} {result.transcript}")

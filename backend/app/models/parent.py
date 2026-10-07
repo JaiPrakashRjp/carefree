@@ -29,6 +29,7 @@ class Parent(Base):
     hospital_name: Mapped[str | None] = mapped_column(String(160))
     hospital_phone: Mapped[str | None] = mapped_column(String(20))
     checkin_time: Mapped[str] = mapped_column(String(5), default="09:00")  # HH:MM in the parent's local time
+    timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata")  # IANA name, e.g. Asia/Kolkata
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_checkin_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

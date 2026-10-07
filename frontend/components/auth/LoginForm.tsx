@@ -2,11 +2,12 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { Loader2, LogIn } from "lucide-react";
+import { ArrowLeft, Loader2, LogIn } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
-import { Field, Input } from "@/components/ui/Field";
+import { Field, Input, PasswordInput } from "@/components/ui/Field";
 import { login } from "@/lib/auth";
 
 gsap.registerPlugin(useGSAP);
@@ -69,9 +70,8 @@ export function LoginForm() {
           />
         </Field>
         <Field label="Password">
-          <Input
+          <PasswordInput
             name="password"
-            type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -86,6 +86,9 @@ export function LoginForm() {
         <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
           {busy ? <Loader2 size={16} className="spin" /> : <LogIn size={16} />} Sign in
         </button>
+        <Link href="/" className="btn btn-ghost">
+          <ArrowLeft size={16} /> Back to home
+        </Link>
       </form>
     </main>
   );

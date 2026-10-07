@@ -1,22 +1,29 @@
-"""Daily WhatsApp summary to the child, at SUMMARY_LOCAL_TIME in the child's own time zone."""
+"""Daily WhatsApp summary to the child, at the time they chose (family.summary_time) in their own time zone."""
 
 import logging
+from datetime import date, timedelta
 
 from app.config import settings
-from app.dao import DailyCheckDAO, FamilyDAO
+from app.dao import DailyCheckDAO, FamilyDAO, MedicineDoseDAO
 from app.db import get_session
-from app.models import DailyCheck, Family, Parent
+from app.models import DailyCheck, Family, MedicineDose, Parent
 from app.services import conversation_service as convo
 from app.services.ai_service import ai
 from app.services.monitoring_service import notify_admin
-from app.utils import local_now, parse_hhmm
+from app.utils import local_now, parent_now, parse_hhmm
 
 log = logging.getLogger(__name__)
 
+DOSE_ICON = {"taken": "✅", "not_yet": "⏳", "missed": "❌", "sent": "❔"}
 
-def _check_data(check: DailyCheck | None) -> dict:
+
+def _dose_data(doses: list[MedicineDose]) -> list[dict]:
+    return [{"time": d.dose_time, "medicines": d.medicines, "status": d.status} for d in doses]
+
+
+def _check_data(check: DailyCheck | None, doses: list[MedicineDose]) -> dict:
     if check is None:
-        return {"replied": False}
+        return {"replied": False, "medicine_doses": _dose_data(doses)}
     return {
         "date": check.check_date.isoformat(),
         "replied": check.replied,
@@ -27,26 +34,31 @@ def _check_data(check: DailyCheck | None) -> dict:
         "pain": check.pain,
         "mood": check.mood,
         "notes": check.notes,
+        "medicine_doses": _dose_data(doses),
     }
 
 
 def fallback_summary(parent: Parent, data: dict) -> str:
+    doses = [f"{DOSE_ICON.get(d['status'], '❔')} {d['time']} {', '.join(d['medicines'])}" for d in data["medicine_doses"]]
     if not data.get("replied"):
-        return f"❌ {parent.call_name} did not reply today."
+        return "\n".join([f"❌ {parent.call_name} did not reply today.", *doses])
     lines = []
     lines.append(f"{'✅' if data.get('sleep') else '➖'} Sleep: {data.get('sleep') or 'not mentioned'}")
-    if data.get("medicines_taken"):
-        lines.append(f"✅ Medicines taken: {', '.join(data['medicines_taken'])}")
-    if data.get("medicines_missed"):
-        lines.append(f"❌ Not taken: {', '.join(data['medicines_missed'])}")
     if data.get("pain"):
         lines.append(f"⚠️ Pain: {data['pain']}")
     lines.append(f"😊 Mood: {data.get('mood') or 'not mentioned'}")
-    return "\n".join(lines)
+    return "\n".join([*lines, *doses])
 
 
-def build_summary(family: Family, parent: Parent, check: DailyCheck | None) -> str:
-    data = _check_data(check)
+def summary_day(parent: Parent) -> date:
+    """The parent's day to report: today if their good-morning time has passed, else yesterday.
+    (A child in the US gets their evening summary while it is already early next morning in India.)"""
+    now = parent_now(parent)
+    return now.date() if now.time() >= parse_hhmm(parent.checkin_time) else now.date() - timedelta(days=1)
+
+
+def build_summary(family: Family, parent: Parent, check: DailyCheck | None, doses: list[MedicineDose]) -> str:
+    data = _check_data(check, doses)
     try:
         return ai.daily_summary(family.child_name, parent.call_name, data)
     except Exception:
@@ -55,19 +67,21 @@ def build_summary(family: Family, parent: Parent, check: DailyCheck | None) -> s
 
 
 def run_due_summaries() -> None:
-    send_at = parse_hhmm(settings.summary_local_time)
     with get_session() as session:
         families = FamilyDAO(session)
         checks = DailyCheckDAO(session)
+        doses = MedicineDoseDAO(session)
         for family in families.list_all():
             now = local_now(family.timezone)
+            send_at = parse_hhmm(family.summary_time or settings.summary_local_time)
             if now.time() < send_at or family.last_summary_date == now.date():
                 continue
             active = [p for p in family.parents if p.is_active]
             if not active:
                 continue
             for parent in active:
-                summary = build_summary(family, parent, checks.latest(parent.id))
+                day = summary_day(parent)
+                summary = build_summary(family, parent, checks.find(parent.id, day), doses.for_day(parent.id, day))
                 child = convo.child_party(parent)
                 try:
                     if convo.window_open(session, child):

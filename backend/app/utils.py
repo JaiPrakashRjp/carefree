@@ -12,13 +12,18 @@ def local_now(tz: str) -> datetime:
     return now_utc().astimezone(ZoneInfo(tz))
 
 
-def parent_now() -> datetime:
-    """All parents are in India for the MVP."""
-    return local_now(settings.parent_timezone)
+def parent_now(parent) -> datetime:
+    """Now in the parent's own time zone (set at sign-up; PARENT_TIMEZONE is only the default)."""
+    return local_now(parent.timezone or settings.parent_timezone)
 
 
-def parent_today() -> date:
-    return parent_now().date()
+def parent_today(parent) -> date:
+    return parent_now(parent).date()
+
+
+def at_local(day: date, hhmm: str, tz: str) -> datetime:
+    """A wall-clock time on a given day in a time zone, as an aware datetime."""
+    return datetime.combine(day, parse_hhmm(hhmm), tzinfo=ZoneInfo(tz))
 
 
 def parse_hhmm(value: str) -> time:

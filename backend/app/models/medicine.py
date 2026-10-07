@@ -17,7 +17,9 @@ class Medicine(Base):
         UUID(as_uuid=True), ForeignKey("parents.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(120))
-    times: Mapped[list[str]] = mapped_column(ARRAY(String))  # morning | afternoon | night
+    kind: Mapped[str] = mapped_column(String(30), default="tablet")  # tablet | capsule | syrup | injection | drops | inhaler | other
+    dose: Mapped[str | None] = mapped_column(String(60))  # e.g. "1 tablet", "5 ml"
+    times: Mapped[list[str]] = mapped_column(ARRAY(String))  # HH:MM in the parent's time zone, e.g. ["08:00", "21:00"]
     critical: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = created_at()
 

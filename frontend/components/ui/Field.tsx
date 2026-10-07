@@ -9,7 +9,9 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
   useId,
+  useState,
 } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 interface FieldProps {
   label: string;
@@ -66,6 +68,29 @@ export function Input({ invalid, className, ...rest }: InputProps) {
   return <input className={`input ${invalid ? "has-err" : ""} ${className ?? ""}`} {...rest} />;
 }
 
+/** Password box with an eye button to show / hide what was typed. */
+export function PasswordInput({ invalid, className, ...rest }: Omit<InputProps, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password-wrap">
+      <input
+        className={`input ${invalid ? "has-err" : ""} ${className ?? ""}`}
+        type={visible ? "text" : "password"}
+        {...rest}
+      />
+      <button
+        type="button"
+        className="password-toggle"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+      >
+        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  );
+}
+
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean; options: string[]; placeholder?: string };
 export function Select({ invalid, options, placeholder, className, ...rest }: SelectProps) {
   return (
@@ -85,4 +110,7 @@ export function Textarea({ invalid, className, ...rest }: TextareaProps) {
   return <textarea className={`textarea ${invalid ? "has-err" : ""} ${className ?? ""}`} {...rest} />;
 }
 
-CONTROLS.add(Input as Control).add(Select as Control).add(Textarea as Control);
+CONTROLS.add(Input as Control).add(PasswordInput as Control).add(Select as Control).add(Textarea as Control);
+
+/** Lets controls defined in other files (e.g. PhoneInput) get the label/hint linking too. */
+export const registerControl = (control: unknown) => CONTROLS.add(control as Control);

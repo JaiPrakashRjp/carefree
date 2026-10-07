@@ -10,16 +10,20 @@ export type Condition =
   | "memory"
   | "other";
 
-export type MedTime = "morning" | "afternoon" | "night";
+export type MedicineKind = "tablet" | "capsule" | "syrup" | "injection" | "drops" | "inhaler" | "ointment" | "other";
 export type LivesWith = "alone" | "spouse" | "helper" | "family";
 
 export interface ChildForm {
   name: string;
   relation: string;
   whatsapp: string;
-  country: string;
+  country: string; // country name, from the phone number's country
   city: string;
-  timezone: string;
+  timezone: string; // IANA, e.g. America/New_York
+  summary_time: string; // HH:MM in the child's time zone
+  email: string;
+  password: string;
+  countryCode?: string; // client-only: country chosen for the phone number (ISO, e.g. "US")
 }
 
 export interface ParentForm {
@@ -29,7 +33,9 @@ export interface ParentForm {
   language: string;
   lives_with: LivesWith;
   address: string;
-  checkin_time: string;
+  checkin_time: string; // HH:MM in the parent's time zone
+  timezone: string;
+  countryCode?: string; // client-only
 }
 
 export interface HealthForm {
@@ -42,7 +48,9 @@ export interface HealthForm {
 export interface MedicineForm {
   key: string; // client-only, for list rendering
   name: string;
-  times: MedTime[];
+  kind: MedicineKind;
+  dose: string;
+  times: string[]; // HH:MM in the parent's time zone
   critical: boolean;
 }
 

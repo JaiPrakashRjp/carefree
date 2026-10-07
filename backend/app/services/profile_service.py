@@ -25,15 +25,21 @@ def form_snapshot(family: Family, parent: Parent, medicines: list[Medicine]) -> 
             "lives_with": parent.lives_with,
         },
         "health": {"conditions": parent.conditions, "other": parent.other_conditions},
-        "medicines": [{"name": m.name, "times": m.times, "critical": m.critical} for m in medicines],
+        "medicines": [
+            {"name": m.name, "kind": m.kind, "dose": m.dose, "times": m.times, "critical": m.critical} for m in medicines
+        ],
     }
 
 
 def fallback_profile(family: Family, parent: Parent, medicines: list[Medicine]) -> CareProfile:
     """Used when the AI is unavailable, so sign-up never fails."""
 
+    def part_of_day(hhmm: str) -> str:
+        hour = int(hhmm[:2])
+        return "morning" if hour < 12 else "afternoon" if hour < 17 else "night"
+
     def due(slot: str) -> list[str]:
-        names = [m.name for m in medicines if slot in m.times]
+        names = [m.name for m in medicines if any(part_of_day(t) == slot for t in m.times)]
         return [f"Did you take {', '.join(names)}?"] if names else []
 
     return CareProfile(

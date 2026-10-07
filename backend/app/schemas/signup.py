@@ -1,6 +1,7 @@
 import re
 import uuid
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -9,7 +10,7 @@ INDIA_MOBILE = re.compile(r"^\+91[6-9]\d{9}$")
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 Condition = Literal["diabetes", "bp", "heart", "thyroid", "arthritis", "asthma", "memory", "other"]
-MedTime = Literal["morning", "afternoon", "night"]
+MedicineKind = Literal["tablet", "capsule", "syrup", "injection", "drops", "inhaler", "ointment", "other"]
 
 
 def _phone(v: str) -> str:
@@ -21,15 +22,42 @@ def _phone(v: str) -> str:
     return v
 
 
+def _hhmm(v: str) -> str:
+    if not HHMM.match(v):
+        raise ValueError("Time must be HH:MM")
+    return v
+
+
+def _tz(v: str) -> str:
+    try:
+        ZoneInfo(v)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError("Unknown time zone") from exc
+    return v
+
+
+def _email(v: str) -> str:
+    v = v.strip().lower()
+    if "@" not in v or "." not in v.split("@")[-1] or len(v) > 254:
+        raise ValueError("Enter a valid email address")
+    return v
+
+
 class ChildIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     relation: str = Field(min_length=2, max_length=40)
     whatsapp: str
     country: str = Field(min_length=2, max_length=80)
     city: str | None = Field(default=None, max_length=80)
-    timezone: str = "Asia/Kolkata"  # filled automatically from the browser
+    timezone: str = "Asia/Kolkata"  # chosen with the phone number's country
+    summary_time: str = "19:00"  # when the daily summary arrives, in the child's time zone
+    email: str  # family dashboard login
+    password: str = Field(min_length=8, max_length=256)
 
     _v_phone = field_validator("whatsapp")(_phone)
+    _v_tz = field_validator("timezone")(_tz)
+    _v_time = field_validator("summary_time")(_hhmm)
+    _v_email = field_validator("email")(_email)
 
 
 class ParentIn(BaseModel):
@@ -39,16 +67,12 @@ class ParentIn(BaseModel):
     language: str = Field(min_length=2, max_length=40)
     lives_with: Literal["alone", "spouse", "helper", "family"]
     address: str = Field(min_length=5, max_length=500)
-    checkin_time: str = "09:00"
+    checkin_time: str = "09:00"  # good-morning message, in the parent's time zone
+    timezone: str = "Asia/Kolkata"  # chosen with the phone number's country
 
     _v_phone = field_validator("whatsapp")(_phone)
-
-    @field_validator("checkin_time")
-    @classmethod
-    def _v_time(cls, v: str) -> str:
-        if not HHMM.match(v):
-            raise ValueError("Time must be HH:MM")
-        return v
+    _v_time = field_validator("checkin_time")(_hhmm)
+    _v_tz = field_validator("timezone")(_tz)
 
 
 class HealthIn(BaseModel):
@@ -71,8 +95,20 @@ class HealthIn(BaseModel):
 
 class MedicineIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    times: list[MedTime] = Field(min_length=1)
+    kind: MedicineKind = "tablet"
+    dose: str | None = Field(default=None, max_length=60)  # e.g. "1 tablet", "5 ml"
+    times: list[str] = Field(min_length=1, max_length=8)  # HH:MM in the parent's time zone
     critical: bool = False
+
+    @field_validator("times")
+    @classmethod
+    def _v_times(cls, v: list[str]) -> list[str]:
+        return sorted({_hhmm(t) for t in v})
+
+    @field_validator("dose")
+    @classmethod
+    def _v_dose(cls, v: str | None) -> str | None:
+        return v.strip() or None if v else None
 
 
 class ContactIn(BaseModel):

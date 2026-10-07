@@ -1,4 +1,4 @@
-import type { Condition, LivesWith, MedTime } from "./types";
+import type { Condition, LivesWith } from "./types";
 
 export const RELATIONS = ["Son", "Daughter", "Son-in-law", "Daughter-in-law", "Grandchild", "Other"];
 
@@ -34,10 +34,16 @@ export const CONDITIONS: { value: Condition; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
-export const MED_TIMES: { value: MedTime; label: string }[] = [
-  { value: "morning", label: "Morning" },
-  { value: "afternoon", label: "Afternoon" },
-  { value: "night", label: "Night" },
-];
 
-export const PHONE_HINT = "Include country code, e.g. +91 98765 43210";
+export const PHONE_HINT = "Choose the country, then type the number.";
+
+export const MEDICINE_KINDS: { value: import("./types").MedicineKind; label: string }[] = [
+  { value: "tablet", label: "💊 Tablet" },
+  { value: "capsule", label: "💊 Capsule" },
+  { value: "syrup", label: "🧴 Syrup" },
+  { value: "injection", label: "💉 Injection" },
+  { value: "drops", label: "💧 Drops" },
+  { value: "inhaler", label: "🌬️ Inhaler" },
+  { value: "ointment", label: "🧴 Ointment" },
+  { value: "other", label: "Other" },
+];

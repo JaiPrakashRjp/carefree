@@ -10,7 +10,7 @@ from datetime import timedelta
 import jwt
 
 from app.config import settings
-from app.dao import UserDAO
+from app.dao import FamilyDAO, UserDAO
 from app.db import get_session
 from app.models import User
 from app.utils import now_utc
@@ -71,15 +71,44 @@ def create_token(user: User) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
 
-def user_from_token(token: str) -> User:
-    """Validates the token AND re-checks the user in the database (deactivated users are rejected at once)."""
+FAMILY_ROLE = "family"  # family dashboard tokens: never accepted by staff endpoints
+
+
+def _decode(token: str) -> dict:
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
-        user_id = uuid.UUID(payload["sub"])
+        uuid.UUID(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError) as exc:
         raise AuthError("Invalid or expired session. Please log in again.") from exc
+    return payload
+
+
+def _token(subject: uuid.UUID, role: str) -> str:
+    if not settings.jwt_secret:
+        raise AuthError("JWT_SECRET is not set in .env")
+    now = now_utc()
+    payload = {"sub": str(subject), "role": role, "iat": now, "exp": now + timedelta(hours=settings.jwt_expire_hours)}
+    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+
+
+def family_id_from_token(token: str) -> uuid.UUID:
+    payload = _decode(token)
+    if payload.get("role") != FAMILY_ROLE:
+        raise AuthError("Please log in with your family account.")
+    family_id = uuid.UUID(payload["sub"])
     with get_session() as session:
-        user = UserDAO(session).get(user_id)
+        if FamilyDAO(session).get(family_id) is None:
+            raise AuthError("Account not found. Please sign up again.")
+    return family_id
+
+
+def user_from_token(token: str) -> User:
+    """Validates the token AND re-checks the user in the database (deactivated users are rejected at once)."""
+    payload = _decode(token)
+    if payload.get("role") == FAMILY_ROLE:
+        raise AuthError("Please log in with a team account.")
+    with get_session() as session:
+        user = UserDAO(session).get(uuid.UUID(payload["sub"]))
         if user is None or not user.is_active:
             raise AuthError("Account disabled. Please contact a super admin.")
         return user
@@ -104,6 +133,41 @@ def authenticate(email: str, password: str) -> tuple[User, str]:
         user.last_login_at = now_utc()
         session.flush()
         return user, create_token(user)
+
+
+def _check_lock(key: str) -> int:
+    count, locked_until = _failures.get(key, (0, None))
+    if locked_until and now_utc() < locked_until:
+        raise AuthError("Too many attempts. Try again in 10 minutes.")
+    return count
+
+
+def _fail(key: str, count: int) -> None:
+    count += 1
+    _failures[key] = (count, now_utc() + _LOCK if count >= _MAX_FAILURES else None)
+    raise AuthError("Incorrect email or password")
+
+
+def authenticate_family(email: str, password: str) -> tuple[uuid.UUID, str, str]:
+    """Family dashboard login. Returns (family id, child name, token)."""
+    key = "family:" + email.strip().lower()
+    count = _check_lock(key)
+    with get_session() as session:
+        family = FamilyDAO(session).get_by_email(email)
+        if family is None or not family.password_hash or not verify_password(password, family.password_hash):
+            _fail(key, count)
+        _failures.pop(key, None)
+        family.last_login_at = now_utc()
+        return family.id, family.child_name, _token(family.id, FAMILY_ROLE)
+
+
+def change_family_password(family_id: uuid.UUID, current: str, new: str) -> None:
+    validate_new_password(new)
+    with get_session() as session:
+        family = FamilyDAO(session).get(family_id)
+        if family is None or not family.password_hash or not verify_password(current, family.password_hash):
+            raise AuthError("Current password is incorrect")
+        family.password_hash = hash_password(new)
 
 
 def change_password(user_id: uuid.UUID, current: str, new: str) -> None:

@@ -72,7 +72,7 @@ export function HowItWorks() {
         ))}
       </div>
 
-      <div className="safety" style={{ marginTop: 32 }}>
+      <div className="safety" id="safety" style={{ marginTop: 32 }}>
         <div>
           <span className="pill" style={{ background: "rgba(255,255,255,0.1)", color: "#dfe6db" }}>
             Safety first

@@ -1,5 +1,6 @@
 fastapi==0.115.*
 uvicorn[standard]==0.32.*
+gunicorn==23.*  # production server (see deploy/gunicorn.conf.py)
 pydantic==2.*
 pydantic-settings==2.*
 SQLAlchemy==2.0.*

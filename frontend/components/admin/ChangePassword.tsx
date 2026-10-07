@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { Field, Input } from "@/components/ui/Field";
+import { Field, PasswordInput } from "@/components/ui/Field";
 import { changePassword } from "@/lib/auth";
 
 export function ChangePassword({ onAuthError }: { onAuthError: (e: unknown) => void }) {
@@ -36,13 +36,13 @@ export function ChangePassword({ onAuthError }: { onAuthError: (e: unknown) => v
     >
       <h2>Change your password</h2>
       <Field label="Current password">
-        <Input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+        <PasswordInput autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
       </Field>
       <Field label="New password" hint="At least 8 characters. Longer is better.">
-        <Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} />
+        <PasswordInput autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} />
       </Field>
       <Field label="Confirm new password">
-        <Input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} />
+        <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} />
       </Field>
       {message && <div className={`notice ${message.ok ? "sage" : "error"}`}>{message.text}</div>}
       <button className="btn btn-primary" type="submit" disabled={busy} style={{ justifySelf: "start" }}>

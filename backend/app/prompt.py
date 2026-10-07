@@ -124,6 +124,7 @@ Today's check data (JSON):
 Rules:
 - Max 4 short lines, plain English, start with an emoji per line: ✅ fine, ⚠️ needs attention, ❌ missed.
 - Mention sleep, medicines, mood, and anything unusual. Highlight changes and problems first.
+- medicine_doses lists each reminder with its time and status (taken / not_yet / missed / sent = no answer).
 - If the parent did not reply today, say so clearly.
 - No medical advice. No greeting or sign-off.
 """
@@ -173,10 +174,7 @@ CONTACT_INVITE_TEXT = (
 )
 CONTACT_ACCEPTED_TEXT = "Thank you {contact_name} 🙏 You are now an emergency contact for {parent_name}."
 
-MEDICINE_BUTTON_QUESTION = "💊 Did you take your {slot} medicine? ({medicines})"
-HELP_BUTTON_TITLE = "🆘 I need help"
-TAKEN_BUTTON_TITLE = "✅ Taken"
-NOT_YET_BUTTON_TITLE = "❌ Not yet"
+# Medicine question, button titles and quick replies to the parent live in app/i18n.py (one per language).
 
 ALERT_TEXT = (
     "🚨 {level} ALERT: {parent_name}\n"

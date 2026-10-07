@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Trash2 } from "lucide-react";
 import { Field, Input } from "@/components/ui/Field";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { uid } from "@/lib/id";
 import { PHONE_HINT } from "@/lib/constants";
 import type { ContactForm } from "@/lib/types";
@@ -55,7 +56,7 @@ export function StepContacts({ form, update, errors }: StepProps) {
             </div>
             <div className="grid-2">
               <Field label="WhatsApp / phone" error={errors[`contacts.${i}.phone`]} hint={PHONE_HINT}>
-                <Input value={c.phone} onChange={(e) => patch(c.key, { phone: e.target.value })} placeholder="+91 98111 11111" inputMode="tel" invalid={!!errors[`contacts.${i}.phone`]} />
+                <PhoneInput value={c.phone} onChange={(v) => patch(c.key, { phone: v })} placeholder="98111 11111" invalid={!!errors[`contacts.${i}.phone`]} />
               </Field>
               <Field label="Relation (optional)">
                 <Input value={c.relation} onChange={(e) => patch(c.key, { relation: e.target.value })} placeholder="Sister, neighbour…" />

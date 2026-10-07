@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Field, Input, PasswordInput, Select } from "@/components/ui/Field";
 import { createUser, listUsers, type Role, ROLE_LABEL, type StaffUser, updateUser } from "@/lib/auth";
 
 const ROLE_OPTIONS = ["Admin", "Super admin"];
@@ -84,8 +84,8 @@ export function TeamPanel({ me, onAuthError }: { me: StaffUser; onAuthError: (e:
                 <Input type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} required />
               </Field>
               <Field label="Temporary password" hint="At least 8 characters. Ask them to change it after logging in.">
-                <Input
-                  type="password"
+                <PasswordInput
+
                   autoComplete="new-password"
                   value={draft.password}
                   onChange={(e) => setDraft({ ...draft, password: e.target.value })}
@@ -105,7 +105,7 @@ export function TeamPanel({ me, onAuthError }: { me: StaffUser; onAuthError: (e:
       </AnimatePresence>
 
       <div className="card table-card">
-        <table className="table">
+        <table className="table table-stack">
           <thead>
             <tr>
               <th>Member</th>
@@ -119,11 +119,11 @@ export function TeamPanel({ me, onAuthError }: { me: StaffUser; onAuthError: (e:
               const isMe = u.id === me.id;
               return (
                 <tr key={u.id}>
-                  <td>
+                  <td data-label="Member">
                     <strong>{u.name}</strong> {isMe && <span className="pill pill-sage">You</span>}
                     <div className="sub-text">{u.email}</div>
                   </td>
-                  <td>
+                  <td data-label="Role">
                     <select
                       className="select select-sm"
                       value={ROLE_LABEL[u.role]}
@@ -135,8 +135,8 @@ export function TeamPanel({ me, onAuthError }: { me: StaffUser; onAuthError: (e:
                       ))}
                     </select>
                   </td>
-                  <td className="sub-text">{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "Never"}</td>
-                  <td>
+                  <td className="sub-text" data-label="Last login">{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "Never"}</td>
+                  <td data-label="Status">
                     <button
                       className={`pill ${u.is_active ? "pill-green" : "pill-orange"} pill-btn`}
                       disabled={busy || isMe}

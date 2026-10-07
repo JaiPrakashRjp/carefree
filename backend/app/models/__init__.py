@@ -5,6 +5,7 @@ from app.models.contact import Contact
 from app.models.daily_check import DailyCheck
 from app.models.family import Family
 from app.models.medicine import Medicine
+from app.models.medicine_dose import DOSE_STATUSES, MedicineDose
 from app.models.memory import Memory
 from app.models.message import Message
 from app.models.parent import Parent
@@ -18,6 +19,8 @@ __all__ = [
     "Family",
     "FOUNDER_STEP",
     "Medicine",
+    "MedicineDose",
+    "DOSE_STATUSES",
     "Memory",
     "Message",
     "Parent",

@@ -3,6 +3,7 @@ from app.dao.contact_dao import ContactDAO
 from app.dao.daily_check_dao import DailyCheckDAO
 from app.dao.family_dao import FamilyDAO
 from app.dao.medicine_dao import MedicineDAO
+from app.dao.medicine_dose_dao import MedicineDoseDAO
 from app.dao.memory_dao import MemoryDAO
 from app.dao.message_dao import MessageDAO
 from app.dao.parent_dao import ParentDAO
@@ -15,6 +16,7 @@ __all__ = [
     "DailyCheckDAO",
     "FamilyDAO",
     "MedicineDAO",
+    "MedicineDoseDAO",
     "MemoryDAO",
     "MessageDAO",
     "ParentDAO",

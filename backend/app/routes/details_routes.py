@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.dao import AlertDAO, ContactDAO, DailyCheckDAO, FamilyDAO, MedicineDAO, MemoryDAO
+from app.dao import AlertDAO, ContactDAO, DailyCheckDAO, FamilyDAO, MedicineDAO, MedicineDoseDAO, MemoryDAO
 from app.db import get_session
 from app.models import Contact, Family, Medicine, Parent
 from app.routes.deps import any_staff
@@ -17,6 +17,7 @@ from app.schemas.details import (
     ContactOut,
     ContactsReplace,
     DailyCheckOut,
+    DoseOut,
     FamilyDetail,
     FamilyUpdate,
     MedicineEdit,
@@ -26,6 +27,7 @@ from app.schemas.details import (
     ParentUpdate,
 )
 from app.services import profile_service
+from app.utils import parent_today
 
 log = logging.getLogger(__name__)
 
@@ -43,11 +45,12 @@ def _detail(session: Session, family: Family) -> FamilyDetail:
             ParentDetail(
                 **{k: getattr(p, k) for k in (
                     "id", "name", "call_name", "whatsapp", "language", "lives_with", "address", "conditions",
-                    "other_conditions", "hospital_name", "hospital_phone", "checkin_time", "consent_at",
+                    "other_conditions", "hospital_name", "hospital_phone", "checkin_time", "timezone", "consent_at",
                     "last_inbound_at", "created_at",
                 )},
                 status=_status(p),
                 medicines=[MedicineOut.model_validate(m) for m in MedicineDAO(session).list_for_parent(p.id)],
+                today_doses=[DoseOut.model_validate(d) for d in MedicineDoseDAO(session).for_day(p.id, parent_today(p))],
                 recent_checks=[DailyCheckOut.model_validate(c) for c in DailyCheckDAO(session).recent(p.id)],
                 memories=[MemoryOut.model_validate(m) for m in MemoryDAO(session).recent(p.id, limit=30)],
                 alerts=[AlertOut.model_validate(a) for a in AlertDAO(session).recent_for_parent(p.id)],
@@ -55,7 +58,8 @@ def _detail(session: Session, family: Family) -> FamilyDetail:
         )
     return FamilyDetail(
         id=family.id, child_name=family.child_name, relation=family.relation, whatsapp=family.whatsapp,
-        country=family.country, city=family.city, timezone=family.timezone, created_at=family.created_at,
+        country=family.country, city=family.city, timezone=family.timezone, summary_time=family.summary_time,
+        email=family.email, created_at=family.created_at,
         parents=parents,
         contacts=[ContactOut.model_validate(c) for c in ContactDAO(session).list_for_family(family.id)],
     )
@@ -136,7 +140,9 @@ def replace_medicines(parent_id: uuid.UUID, body: list[MedicineEdit], background
         parent = _parent_or_404(session, parent_id)
         session.execute(delete(Medicine).where(Medicine.parent_id == parent.id))
         for m in body:
-            session.add(Medicine(parent_id=parent.id, name=m.name.strip(), times=list(m.times), critical=m.critical))
+            session.add(Medicine(
+                parent_id=parent.id, name=m.name.strip(), kind=m.kind, dose=m.dose, times=list(m.times), critical=m.critical,
+            ))
         session.flush()
         background.add_task(_rebuild_profile, parent.id)
         return _detail(session, parent.family)

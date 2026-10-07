@@ -12,8 +12,12 @@ import {
   updateFamily,
   updateParent,
 } from "@/lib/adminApi";
-import { CONDITIONS, LANGUAGES, LIVES_WITH, MED_TIMES, RELATIONS } from "@/lib/constants";
-import type { Condition, MedTime } from "@/lib/types";
+import { MedicineEditor } from "@/components/family/MedicineEditor";
+import { CountrySelect, TimeZoneSelect } from "@/components/ui/PhoneInput";
+import { CONDITIONS, LANGUAGES, LIVES_WITH, RELATIONS } from "@/lib/constants";
+import { countryForZone, formatHHMM, zoneLabel } from "@/lib/countries";
+import { uid } from "@/lib/id";
+import type { Condition, MedicineForm } from "@/lib/types";
 
 const STATUS_TEXT = { active: "Active", awaiting_consent: "Awaiting consent", stopped: "Stopped" } as const;
 const STATUS_PILL = { active: "pill-green", awaiting_consent: "pill-orange", stopped: "pill-sage" } as const;
@@ -105,9 +109,15 @@ export function FamilyDetails({ familyId, focusParentId, onAuthError }: {
       <Section
         title="Family (account owner)" icon={<User size={18} />}
         editing={editing === "family"} saving={saving}
-        onEdit={() => start("family", { child_name: data.child_name, relation: data.relation, whatsapp: data.whatsapp, country: data.country, city: data.city ?? "", timezone: data.timezone })}
+        onEdit={() => start("family", {
+          child_name: data.child_name, relation: data.relation, whatsapp: data.whatsapp, country: data.country, city: data.city ?? "",
+          timezone: data.timezone, summary_time: data.summary_time, _country: countryForZone(data.timezone) ?? "IN",
+        })}
         onCancel={() => setEditing(null)}
-        onSave={() => save(() => updateFamily(data.id, { ...draft, city: draft.city || null }))}
+        onSave={() => {
+          const { _country, ...rest } = draft; void _country;
+          return save(() => updateFamily(data.id, { ...rest, city: rest.city || null }));
+        }}
       >
         {editing === "family" ? (
           <div className="grid-2">
@@ -116,7 +126,9 @@ export function FamilyDetails({ familyId, focusParentId, onAuthError }: {
             <Field label="WhatsApp" hint="With country code"><Input value={draft.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} /></Field>
             <Field label="Country"><Input value={draft.country} onChange={(e) => set("country", e.target.value)} /></Field>
             <Field label="City"><Input value={draft.city} onChange={(e) => set("city", e.target.value)} /></Field>
-            <Field label="Time zone" hint="e.g. Asia/Kolkata, America/New_York"><Input value={draft.timezone} onChange={(e) => set("timezone", e.target.value)} /></Field>
+            <Field label="Time zone country"><CountrySelect value={draft._country} onChange={(c) => set("_country", c)} /></Field>
+            <Field label="Time zone"><TimeZoneSelect country={draft._country} value={draft.timezone} onChange={(tz) => set("timezone", tz)} /></Field>
+            <Field label="Daily summary time (their time)"><Input type="time" value={draft.summary_time} onChange={(e) => set("summary_time", e.target.value)} /></Field>
           </div>
         ) : (
           <div className="kv-grid">
@@ -124,7 +136,9 @@ export function FamilyDetails({ familyId, focusParentId, onAuthError }: {
             <Row label="Relation" value={data.relation} />
             <Row label="WhatsApp" value={data.whatsapp} />
             <Row label="Location" value={[data.city, data.country].filter(Boolean).join(", ")} />
-            <Row label="Time zone" value={data.timezone} />
+            <Row label="Time zone" value={zoneLabel(data.timezone)} />
+            <Row label="Daily summary" value={`${formatHHMM(data.summary_time)} (their time)`} />
+            <Row label="Dashboard login" value={data.email ?? "Not set"} />
             <Row label="Signed up" value={fmt(data.created_at)} />
           </div>
         )}
@@ -200,9 +214,13 @@ function ParentSections({ p, editing, draft, saving, start, setEditing, set, set
           name: p.name, call_name: p.call_name, whatsapp: p.whatsapp, language: p.language, lives_with: p.lives_with,
           address: p.address, conditions: p.conditions, other_conditions: p.other_conditions ?? "",
           hospital_name: p.hospital_name ?? "", hospital_phone: p.hospital_phone ?? "", checkin_time: p.checkin_time,
+          timezone: p.timezone, _country: countryForZone(p.timezone) ?? "IN",
         })}
         onCancel={() => setEditing(null)}
-        onSave={() => save(() => updateParent(p.id, { ...draft, other_conditions: draft.other_conditions || null, hospital_name: draft.hospital_name || null }))}
+        onSave={() => {
+          const { _country, ...rest } = draft; void _country;
+          return save(() => updateParent(p.id, { ...rest, other_conditions: rest.other_conditions || null, hospital_name: rest.hospital_name || null }));
+        }}
       >
         {editing === kParent ? (
           <div className="grid-2">
@@ -211,7 +229,9 @@ function ParentSections({ p, editing, draft, saving, start, setEditing, set, set
             <Field label="WhatsApp" hint="With country code"><Input value={draft.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} /></Field>
             <Field label="Language"><Select value={draft.language} onChange={(e) => set("language", e.target.value)} options={LANGUAGES.includes(draft.language) ? LANGUAGES : [draft.language, ...LANGUAGES]} /></Field>
             <Field label="Lives with"><Select value={livesLabel(draft.lives_with)} onChange={(e) => set("lives_with", LIVES_WITH.find((x) => x.label === e.target.value)?.value)} options={LIVES_WITH.map((x) => x.label)} /></Field>
-            <Field label="Morning check-in (India time)"><Input type="time" value={draft.checkin_time} onChange={(e) => set("checkin_time", e.target.value)} /></Field>
+            <Field label="Good morning time (their time)"><Input type="time" value={draft.checkin_time} onChange={(e) => set("checkin_time", e.target.value)} /></Field>
+            <Field label="Lives in"><CountrySelect value={draft._country} onChange={(c) => set("_country", c)} /></Field>
+            <Field label="Time zone"><TimeZoneSelect country={draft._country} value={draft.timezone} onChange={(tz) => set("timezone", tz)} /></Field>
             <Field label="Address" className="span-2"><Textarea value={draft.address} onChange={(e) => set("address", e.target.value)} /></Field>
             <Field label="Health conditions" className="span-2">
               <div className="chips">
@@ -238,7 +258,8 @@ function ParentSections({ p, editing, draft, saving, start, setEditing, set, set
             <Row label="Status" value={<span className={`pill ${STATUS_PILL[p.status]}`}>{STATUS_TEXT[p.status]}</span>} />
             <Row label="Language" value={p.language} />
             <Row label="Lives" value={livesLabel(p.lives_with)} />
-            <Row label="Morning check-in" value={p.checkin_time} />
+            <Row label="Good morning" value={`${formatHHMM(p.checkin_time)} (their time)`} />
+            <Row label="Time zone" value={zoneLabel(p.timezone)} />
             <Row label="Consent given" value={fmt(p.consent_at)} />
             <Row label="Conditions" value={[...p.conditions.map(condLabel), p.other_conditions].filter(Boolean).join(", ")} />
             <Row label="Nearest hospital" value={[p.hospital_name, p.hospital_phone].filter(Boolean).join(" · ")} />
@@ -251,45 +272,50 @@ function ParentSections({ p, editing, draft, saving, start, setEditing, set, set
       <Section
         title={`Medicines: ${p.call_name}`} icon={<Pill size={18} />}
         editing={editing === kMeds} saving={saving}
-        onEdit={() => start(kMeds, p.medicines.map(({ name, times, critical }) => ({ name, times, critical })))}
+        onEdit={() => start(kMeds, p.medicines.map((m): MedicineForm => ({
+          key: uid(), name: m.name, kind: m.kind as MedicineForm["kind"], dose: m.dose ?? "", times: m.times, critical: m.critical,
+        })))}
         onCancel={() => setEditing(null)}
-        onSave={() => save(() => replaceMedicines(p.id, draft.filter((m: { name: string }) => m.name.trim())))}
+        onSave={() => save(() => replaceMedicines(p.id, (draft as MedicineForm[])
+          .filter((m) => m.name.trim() && m.times.some(Boolean))
+          .map((m) => ({ name: m.name.trim(), kind: m.kind, dose: m.dose.trim(), times: m.times.filter(Boolean), critical: m.critical }))))}
       >
         {editing === kMeds ? (
-          <div className="list">
-            {draft.map((m: { name: string; times: MedTime[]; critical: boolean }, i: number) => (
-              <div className="row-card" key={i}>
-                <div className="row-top">
-                  <Field label={`Medicine ${i + 1}`}><Input value={m.name} onChange={(e) => setDraft(draft.map((x: object, j: number) => (j === i ? { ...x, name: e.target.value } : x)))} /></Field>
-                  <button className="icon-btn" onClick={() => setDraft(draft.filter((_: unknown, j: number) => j !== i))} aria-label="Remove medicine"><Trash2 size={16} /></button>
-                </div>
-                <div className="chips">
-                  {MED_TIMES.map((t) => {
-                    const on = m.times.includes(t.value);
-                    return (
-                      <button type="button" key={t.value} className={`chip ${on ? "on" : ""}`}
-                        onClick={() => setDraft(draft.map((x: { times: MedTime[] }, j: number) => (j === i ? { ...x, times: on ? x.times.filter((y) => y !== t.value) : [...x.times, t.value] } : x)))}>
-                        {t.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <label className="toggle"><input type="checkbox" checked={m.critical} onChange={(e) => setDraft(draft.map((x: object, j: number) => (j === i ? { ...x, critical: e.target.checked } : x)))} /> Critical: alert family if missed</label>
-              </div>
-            ))}
-            <button className="add-btn" onClick={() => setDraft([...draft, { name: "", times: ["morning"], critical: false }])}><Plus size={16} /> Add medicine</button>
-          </div>
+          <MedicineEditor medicines={draft} onChange={setDraft} parentTz={p.timezone} childTz={p.timezone} parentName={p.call_name} />
         ) : p.medicines.length === 0 ? (
           <p className="sub-text">No medicines added.</p>
         ) : (
-          <table className="table">
-            <thead><tr><th>Medicine</th><th>When</th><th>Critical</th></tr></thead>
-            <tbody>
-              {p.medicines.map((m) => (
-                <tr key={m.id}><td><strong>{m.name}</strong></td><td>{m.times.join(", ")}</td><td>{m.critical ? <span className="pill pill-orange">Critical</span> : "No"}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <table className="table">
+              <thead><tr><th>Medicine</th><th>Type</th><th>Dose</th><th>Times (their time)</th><th>Critical</th></tr></thead>
+              <tbody>
+                {p.medicines.map((m) => (
+                  <tr key={m.id}>
+                    <td><strong>{m.name}</strong></td><td>{m.kind}</td><td>{m.dose || "—"}</td>
+                    <td>{m.times.map(formatHHMM).join(", ")}</td>
+                    <td>{m.critical ? <span className="pill pill-orange">Critical</span> : "No"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {p.today_doses.length > 0 && (
+              <table className="table">
+                <thead><tr><th>Today</th><th>Medicines</th><th>Status</th></tr></thead>
+                <tbody>
+                  {p.today_doses.map((d) => (
+                    <tr key={d.dose_time}>
+                      <td>{formatHHMM(d.dose_time)}</td><td>{d.medicines.join(", ")}</td>
+                      <td>
+                        <span className={`pill ${d.status === "taken" ? "pill-green" : d.status === "missed" ? "pill-red" : "pill-orange"}`}>
+                          {d.status === "sent" ? "no answer" : d.status.replace("_", " ")}{d.followup_sent_at ? " · reminded" : ""}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
         )}
       </Section>
 

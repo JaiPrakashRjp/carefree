@@ -71,7 +71,14 @@ export const fetchFamilyConversation = (familyId: string, before?: string, day?:
 
 // ── Family details (view + edit) ─────────────────────────────
 
-export interface MedicineOut { id: string; name: string; times: string[]; critical: boolean }
+/** A medicine as sent to the API (sign-up, family dashboard, staff editor). */
+export interface MedicineInput { name: string; kind: string; dose: string; times: string[]; critical: boolean }
+
+export interface MedicineOut { id: string; name: string; kind: string; dose: string | null; times: string[]; critical: boolean }
+export interface DoseOut {
+  dose_date: string; dose_time: string; medicines: string[]; status: "sent" | "taken" | "not_yet" | "missed";
+  followup_sent_at: string | null;
+}
 export interface ContactOut {
   id: string; name: string; phone: string; relation: string | null; near_parent: boolean; priority: number; consent_status: string;
 }
@@ -84,12 +91,13 @@ export interface AlertOut { level: string; reason: string; acknowledged_by: stri
 export interface ParentDetail {
   id: string; name: string; call_name: string; whatsapp: string; language: string; lives_with: string; address: string;
   conditions: string[]; other_conditions: string | null; hospital_name: string | null; hospital_phone: string | null;
-  checkin_time: string; status: "awaiting_consent" | "active" | "stopped"; consent_at: string | null; last_inbound_at: string | null;
-  created_at: string; medicines: MedicineOut[]; recent_checks: DailyCheckOut[]; memories: MemoryOut[]; alerts: AlertOut[];
+  checkin_time: string; timezone: string; status: "awaiting_consent" | "active" | "stopped"; consent_at: string | null;
+  last_inbound_at: string | null; created_at: string; medicines: MedicineOut[]; today_doses: DoseOut[];
+  recent_checks: DailyCheckOut[]; memories: MemoryOut[]; alerts: AlertOut[];
 }
 export interface FamilyDetail {
   id: string; child_name: string; relation: string; whatsapp: string; country: string; city: string | null; timezone: string;
-  created_at: string; parents: ParentDetail[]; contacts: ContactOut[];
+  summary_time: string; email: string | null; created_at: string; parents: ParentDetail[]; contacts: ContactOut[];
 }
 
 export const fetchFamilyDetails = (familyId: string) => authFetch<FamilyDetail>(`/api/admin/families/${familyId}/details`);
@@ -100,7 +108,7 @@ export const updateFamily = (familyId: string, data: Partial<Pick<FamilyDetail, 
 export const updateParent = (parentId: string, data: Record<string, unknown>) =>
   authFetch<FamilyDetail>(`/api/admin/parents/${parentId}`, { method: "PATCH", body: JSON.stringify(data) });
 
-export const replaceMedicines = (parentId: string, meds: { name: string; times: string[]; critical: boolean }[]) =>
+export const replaceMedicines = (parentId: string, meds: MedicineInput[]) =>
   authFetch<FamilyDetail>(`/api/admin/parents/${parentId}/medicines`, { method: "PUT", body: JSON.stringify(meds) });
 
 export const replaceContacts = (familyId: string, contacts: { name: string; phone: string; relation: string | null; near_parent: boolean }[]) =>

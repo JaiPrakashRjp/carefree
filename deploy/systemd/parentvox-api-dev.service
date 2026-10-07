@@ -1,0 +1,15 @@
+[Unit]
+Description=ParentVox API (dev) - gunicorn + uvicorn worker
+After=network.target postgresql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/parentvox-dev/backend
+Environment=PORT=8101
+ExecStart=/opt/parentvox-dev/venv/bin/gunicorn app.main:app -c /opt/parentvox-dev/deploy/gunicorn.conf.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

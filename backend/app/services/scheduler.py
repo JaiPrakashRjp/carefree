@@ -22,7 +22,8 @@ def start() -> None:
     jobs = [
         ("escalate_alerts", _escalate, 1),
         ("morning_checkins", checkin_service.run_due_checkins, 1),
-        ("medicine_reminders", checkin_service.run_medicine_reminders, 5),
+        ("medicine_reminders", checkin_service.run_medicine_reminders, 1),
+        ("medicine_followups", checkin_service.run_medicine_followups, 1),
         ("followups", checkin_service.run_followups, 5),
         ("daily_summaries", summary_service.run_due_summaries, 5),
     ]

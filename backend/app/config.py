@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     wa_template_contact_invite: str = "contact_invite"
     wa_template_parent_intro: str = "parent_intro"
     wa_template_child_welcome: str = "parentvox_child_welcome"
+    wa_template_medicine: str = "parentvox_medicine_reminder"
     wa_template_summary: str = "daily_summary"
     wa_template_language: str = "en"
 
@@ -54,9 +55,9 @@ class Settings(BaseSettings):
     # Scheduling
     default_checkin_time: str = "09:00"
     parent_timezone: str = "Asia/Kolkata"
-    summary_local_time: str = "19:00"
-    afternoon_medicine_time: str = "14:00"
-    night_medicine_time: str = "20:30"
+    summary_local_time: str = "19:00"  # default; each family chooses its own at sign-up
+    medicine_followup_minutes: int = 30  # remind again if not confirmed as taken
+    medicine_late_minutes: int = 60  # a reminder later than this (e.g. server was down) is skipped
     no_reply_alert_hours: int = 4
     escalation_wait_minutes: int = 10
     enable_scheduler: bool = True

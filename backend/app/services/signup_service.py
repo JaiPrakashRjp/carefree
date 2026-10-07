@@ -11,7 +11,7 @@ from app.db import get_session
 from app.models import Contact, Family, Medicine, Parent
 from app.schemas import SignupRequest, SignupResponse
 from app.services import conversation_service as convo
-from app.services import profile_service
+from app.services import auth_service, profile_service
 from app.services.monitoring_service import notify_admin
 
 log = logging.getLogger(__name__)
@@ -27,6 +27,9 @@ def register(req: SignupRequest) -> SignupResponse:
 
         if parents.get_by_whatsapp(req.parent.whatsapp):
             raise SignupError("This parent's WhatsApp number is already registered.")
+        email_owner = families.get_by_email(req.child.email)
+        if email_owner is not None and email_owner.whatsapp != req.child.whatsapp:
+            raise SignupError("This email is already used by another family. Log in instead.")
 
         # One child can register more than one parent: reuse the family if it exists.
         family = families.get_by_whatsapp(req.child.whatsapp)
@@ -39,6 +42,9 @@ def register(req: SignupRequest) -> SignupResponse:
                     country=req.child.country,
                     city=req.child.city,
                     timezone=req.child.timezone,
+                    summary_time=req.child.summary_time,
+                    email=req.child.email,
+                    password_hash=auth_service.hash_password(req.child.password),
                 )
             )
 
@@ -52,6 +58,7 @@ def register(req: SignupRequest) -> SignupResponse:
                 lives_with=req.parent.lives_with,
                 address=req.parent.address,
                 checkin_time=req.parent.checkin_time,
+                timezone=req.parent.timezone,
                 conditions=list(req.health.conditions),
                 other_conditions=req.health.other_conditions,
                 hospital_name=req.health.hospital_name,
@@ -59,7 +66,10 @@ def register(req: SignupRequest) -> SignupResponse:
             )
         )
         for med in req.medicines:
-            session.add(Medicine(parent_id=parent.id, name=med.name, times=list(med.times), critical=med.critical))
+            session.add(Medicine(
+                parent_id=parent.id, name=med.name.strip(), kind=med.kind, dose=med.dose,
+                times=list(med.times), critical=med.critical,
+            ))
 
         existing = {c.phone for c in ContactDAO(session).list_for_family(family.id)}
         next_priority = len(existing) + 1

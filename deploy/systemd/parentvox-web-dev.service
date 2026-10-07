@@ -1,0 +1,15 @@
+[Unit]
+Description=ParentVox website (dev) - Next.js
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/parentvox-dev/frontend
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm run start -- -p 3101 -H 127.0.0.1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
