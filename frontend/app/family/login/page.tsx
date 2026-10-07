@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { FamilyLogin } from "@/components/family/FamilyLogin";
+import { LoginForm } from "@/components/auth/LoginForm";
 
-export const metadata: Metadata = { title: "Family login: ParentVox", robots: { index: false } };
+export const metadata: Metadata = { title: "Log in: ParentVox", robots: { index: false } };
 
 export default function FamilyLoginPage() {
-  return <FamilyLogin />;
+  return <LoginForm />;
 }

@@ -2,15 +2,32 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ArrowLeft, Loader2, LogIn } from "lucide-react";
+import { ArrowLeft, Loader2, LogIn, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
 import { Field, Input, PasswordInput } from "@/components/ui/Field";
 import { login } from "@/lib/auth";
+import { familyLogin } from "@/lib/familyApi";
 
 gsap.registerPlugin(useGSAP);
+
+/**
+ * One login for everyone: a ParentVox team account opens the admin dashboard,
+ * a family account (the son / daughter who signed up) opens the family dashboard.
+ */
+async function signIn(email: string, password: string): Promise<"/admin" | "/family"> {
+  try {
+    await login(email, password);
+    return "/admin";
+  } catch (err) {
+    // Server unreachable: no point trying the family login.
+    if (err instanceof Error && err.message.startsWith("Could not reach")) throw err;
+  }
+  await familyLogin(email, password); // throws "Incorrect email or password" if neither matches
+  return "/family";
+}
 
 export function LoginForm() {
   const router = useRouter();
@@ -45,8 +62,7 @@ export function LoginForm() {
           setBusy(true);
           setError(null);
           try {
-            await login(formEmail, formPassword);
-            router.replace("/admin");
+            router.replace(await signIn(formEmail, formPassword));
           } catch (err) {
             setError(err instanceof Error ? err.message : "Login failed");
             shake();
@@ -56,8 +72,8 @@ export function LoginForm() {
         }}
       >
         <Brand />
-        <h1>Team login</h1>
-        <p>Sign in to see families and their conversations.</p>
+        <h1>Welcome back</h1>
+        <p>Log in to see how your parent is doing, or to the ParentVox team dashboard.</p>
         <Field label="Email">
           <Input
             name="email"
@@ -84,8 +100,14 @@ export function LoginForm() {
           </div>
         )}
         <button className="btn btn-primary" type="submit" disabled={busy} aria-busy={busy}>
-          {busy ? <Loader2 size={16} className="spin" /> : <LogIn size={16} />} Sign in
+          {busy ? <Loader2 size={16} className="spin" /> : <LogIn size={16} />} Log in
         </button>
+        <div className="login-or" aria-hidden>
+          <span>or</span>
+        </div>
+        <Link href="/signup" className="btn btn-soft">
+          <UserPlus size={16} /> Sign up a parent
+        </Link>
         <Link href="/" className="btn btn-ghost">
           <ArrowLeft size={16} /> Back to home
         </Link>

@@ -478,3 +478,5 @@ input, select, textarea { font: inherit; color: inherit; }
 .cp-flag { font-size: 18px; line-height: 1; }
 .cp-code { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .cp-empty { padding: 14px; color: var(--muted); text-align: center; font-size: 14px; }
+.login-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }

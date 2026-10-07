@@ -20,7 +20,7 @@ export default function Home() {
             <a href="#faq">FAQ</a>
           </nav>
           <div className="nav-actions">
-            <Link href="/family/login" className="btn btn-ghost">
+            <Link href="/login" className="btn btn-ghost">
               <LogIn size={16} /> Login
             </Link>
             <Link href="/signup" className="btn btn-primary">
@@ -39,7 +39,6 @@ export default function Home() {
             <a href="#faq">FAQ</a>
             <a href={`${API_URL}/privacy`}>Privacy</a>
             <a href={`${API_URL}/terms`}>Terms</a>
-            <Link href="/login">Team login</Link>
           </nav>
           <span>Not a medical or emergency service. In an emergency, call 112.</span>
         </footer>

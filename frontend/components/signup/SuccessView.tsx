@@ -51,7 +51,7 @@ export function SuccessView({ form }: { form: SignupForm }) {
           ))}
         </div>
         <div className="hero-cta">
-          <Link href="/family/login" className="btn btn-primary">
+          <Link href="/login" className="btn btn-primary">
             Go to your dashboard
           </Link>
           <Link href="/" className="btn btn-soft">

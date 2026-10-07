@@ -17,7 +17,7 @@ export function FamilyDashboard() {
   /** Any call that fails with an expired login sends the person back to the login page. */
   const onError = useCallback(
     (err: unknown) => {
-      if (err instanceof FamilyAuthError) router.replace("/family/login");
+      if (err instanceof FamilyAuthError) router.replace("/login");
       else setError(err instanceof Error ? err.message : "Something went wrong");
     },
     [router],
@@ -33,7 +33,7 @@ export function FamilyDashboard() {
   }, [onError]);
 
   useEffect(() => {
-    if (!getFamilyToken()) return router.replace("/family/login");
+    if (!getFamilyToken()) return router.replace("/login");
     load();
     const timer = setInterval(load, 60_000); // keep "today" fresh while the page is open
     return () => clearInterval(timer);
@@ -60,7 +60,7 @@ export function FamilyDashboard() {
             className="btn btn-ghost btn-sm"
             onClick={() => {
               familyLogout();
-              router.replace("/family/login");
+              router.replace("/login");
             }}
           >
             <LogOut size={15} /> Log out
