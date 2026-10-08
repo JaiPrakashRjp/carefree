@@ -93,7 +93,7 @@ export function SignupWizard() {
   return (
     <main className="frame">
       <aside className="sidebar">
-        <Brand />
+        <Brand variant="dark" />
         <ol className="side-steps">
           {STEPS.map((s, i) => {
             const Icon = i < step || done ? Check : s.icon;

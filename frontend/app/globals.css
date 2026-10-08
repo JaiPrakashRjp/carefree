@@ -83,7 +83,12 @@ input, select, textarea { font: inherit; color: inherit; }
 .landing { flex: 1; display: flex; flex-direction: column; }
 .topnav { display: flex; align-items: center; justify-content: space-between; padding: 22px 36px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; }
-.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--forest-900); color: #fff; display: grid; place-items: center; }
+.brand img { display: block; height: auto; }
+.brand-light img { height: 40px; width: auto; }
+.brand-full img { height: 64px; width: auto; max-width: 100%; }
+.brand-dark { color: #fff; gap: 10px; }
+.brand-dark img { width: 34px; height: 34px; }
+.login-card .brand-full { justify-content: center; margin-bottom: 4px; }
 .navlinks { display: flex; gap: 28px; color: var(--muted); font-size: 14px; }
 .navlinks a:hover { color: var(--ink); }
 
@@ -172,7 +177,6 @@ input, select, textarea { font: inherit; color: inherit; }
    ───────────────────────────────────────────── */
 .sidebar { width: 270px; background: var(--forest-900); color: #dfe6db; padding: 26px 18px; display: flex; flex-direction: column; gap: 26px; flex-shrink: 0; }
 .sidebar .brand { color: #fff; padding: 0 8px; }
-.sidebar .brand-mark { background: rgba(255,255,255,0.1); }
 .side-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .side-step { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; font-size: 14.5px; color: #aab5a6; position: relative; }
 .side-step.active { color: #fff; }
@@ -480,3 +484,4 @@ input, select, textarea { font: inherit; color: inherit; }
 .cp-empty { padding: 14px; color: var(--muted); text-align: center; font-size: 14px; }
 .login-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
 .login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.section .sub a { color: var(--sage-600); font-weight: 600; text-decoration: underline; }

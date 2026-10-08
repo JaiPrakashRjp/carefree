@@ -71,7 +71,7 @@ export function LoginForm() {
           }
         }}
       >
-        <Brand />
+        <Brand variant="full" />
         <h1>Welcome back</h1>
         <p>Log in to see how your parent is doing, or to the ParentVox team dashboard.</p>
         <Field label="Email">

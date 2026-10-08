@@ -201,7 +201,9 @@ export function Details() {
 
       <section className="section" id="faq">
         <h2>Questions families ask</h2>
-        <p className="sub">Can&apos;t find your answer? Ask us on WhatsApp after you sign up.</p>
+        <p className="sub">
+          Can&apos;t find your answer? Write to us at <a href="mailto:jai@parentvox.in">jai@parentvox.in</a>.
+        </p>
         <div className="faq reveal">
           {FAQ.map(({ q, a }) => (
             <details className="faq-item" key={q}>

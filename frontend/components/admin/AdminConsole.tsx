@@ -165,7 +165,7 @@ export function AdminConsole() {
   return (
     <main className="frame">
       <aside className="sidebar admin-side">
-        <Brand />
+        <Brand variant="dark" />
         <ul className="side-steps">
           {tabs
             .filter((t) => t.show)
