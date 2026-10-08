@@ -23,12 +23,29 @@ def _phone(v: str) -> str:
 
 
 def _hhmm(v: str) -> str:
+    v = v.strip()
+    if re.fullmatch(r"\d{2}:\d{2}:\d{2}", v):  # some browsers send seconds: "19:00:00" → "19:00"
+        v = v[:5]
     if not HHMM.match(v):
         raise ValueError("Time must be HH:MM")
     return v
 
 
+# Old time zone names some browsers (e.g. Chrome on Windows) still report. Newer servers may not know them.
+LEGACY_ZONES = {
+    "Asia/Calcutta": "Asia/Kolkata", "Asia/Katmandu": "Asia/Kathmandu", "Asia/Saigon": "Asia/Ho_Chi_Minh",
+    "Asia/Rangoon": "Asia/Yangon", "Asia/Dacca": "Asia/Dhaka", "Asia/Thimbu": "Asia/Thimphu",
+    "Asia/Ujung_Pandang": "Asia/Makassar", "Asia/Ulan_Bator": "Asia/Ulaanbaatar", "Asia/Chongqing": "Asia/Shanghai",
+    "Asia/Istanbul": "Europe/Istanbul", "Europe/Kiev": "Europe/Kyiv", "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+    "Atlantic/Faeroe": "Atlantic/Faroe", "Pacific/Truk": "Pacific/Chuuk", "Pacific/Ponape": "Pacific/Pohnpei",
+    "US/Eastern": "America/New_York", "US/Central": "America/Chicago", "US/Mountain": "America/Denver",
+    "US/Pacific": "America/Los_Angeles", "US/Alaska": "America/Anchorage", "US/Hawaii": "Pacific/Honolulu",
+    "GB": "Europe/London", "Australia/Canberra": "Australia/Sydney", "Australia/ACT": "Australia/Sydney",
+}
+
+
 def _tz(v: str) -> str:
+    v = LEGACY_ZONES.get(v.strip(), v.strip())
     try:
         ZoneInfo(v)
     except (ZoneInfoNotFoundError, ValueError) as exc:

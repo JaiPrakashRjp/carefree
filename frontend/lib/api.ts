@@ -19,7 +19,7 @@ function toPayload(form: SignupForm) {
     },
     medicines: form.medicines
       .filter((m) => m.name.trim() !== "")
-      .map(({ name, times, critical }) => ({ name: name.trim(), times, critical })),
+      .map(({ name, kind, dose, times, critical }) => ({ name: name.trim(), kind, dose: blankToNull(dose), times, critical })),
     contacts: form.contacts.map(({ name, phone, relation, near_parent }) => ({
       name,
       phone,

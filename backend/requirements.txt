@@ -9,5 +9,6 @@ psycopg[binary]==3.2.*
 httpx==0.28.*
 google-genai>=2.28
 apscheduler==3.10.*
+tzdata  # full time zone list, incl. old names newer servers dropped
 PyJWT==2.*
 imageio-ffmpeg==0.6.*  # bundled ffmpeg for voice notes (no system install)

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check, HeartPulse, Loader2, Pill, User, UserRoun
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
 import { ApiError, submitSignup } from "@/lib/api";
-import { countryByCode, countryForZone } from "@/lib/countries";
+import { canonicalZone, countryByCode, countryForZone } from "@/lib/countries";
 import type { SignupForm } from "@/lib/types";
 import { type Errors, normalise, validateStep } from "@/lib/validation";
 import { newContact, StepContacts } from "./StepContacts";
@@ -49,7 +49,8 @@ export function SignupWizard() {
 
   // Pre-fill the child's country and time zone from the browser (after mount, to avoid a hydration mismatch).
   useEffect(() => {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const tz = detected ? canonicalZone(detected) : detected;
     const code = tz ? countryForZone(tz) : undefined;
     if (tz && code) {
       setForm((f) => ({

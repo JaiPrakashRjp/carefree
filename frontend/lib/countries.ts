@@ -1,6 +1,6 @@
 // Every country with its flag, dialling code and time zones, plus helpers to show one time in two time zones.
 
-import { getCountriesForTimezone, getTimezonesForCountry } from "countries-and-timezones";
+import { getCountriesForTimezone, getTimezone, getTimezonesForCountry } from "countries-and-timezones";
 import { type CountryCode, getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js";
 
 export interface Country {
@@ -130,6 +130,11 @@ export function zonesForCountry(code: string): Zone[] {
     id,
     label: main[id] ? `${main[id]} – ${city(id)} (${offsetLabel(id)})` : `${city(id)} (${offsetLabel(id)})`,
   }));
+}
+
+/** Current name for a time zone ("Asia/Calcutta" → "Asia/Kolkata"); browsers sometimes report old names. */
+export function canonicalZone(tz: string): string {
+  return getTimezone(tz)?.aliasOf ?? tz;
 }
 
 /** The country a browser time zone belongs to (to pre-select the picker). */
