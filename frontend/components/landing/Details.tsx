@@ -17,7 +17,7 @@ import {
   Smartphone,
   UserCheck,
 } from "lucide-react";
-import Link from "next/link";
+import { appHref } from "@/lib/appUrl";
 import { useRef } from "react";
 import { LANGUAGES } from "@/lib/constants";
 
@@ -218,9 +218,9 @@ export function Details() {
             <h2>Start caring from wherever you are</h2>
             <p>Five minutes to set up. Once your parent says yes, their first check-in arrives the next morning.</p>
           </div>
-          <Link href="/signup" className="btn btn-primary">
+          <a href={appHref("/signup")} className="btn btn-primary">
             Start free for 2 weeks <ArrowRight size={18} />
-          </Link>
+          </a>
         </div>
       </section>
     </div>

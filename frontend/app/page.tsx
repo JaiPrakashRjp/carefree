@@ -1,5 +1,5 @@
 import { LogIn } from "lucide-react";
-import Link from "next/link";
+import { appHref } from "@/lib/appUrl";
 import { Details } from "@/components/landing/Details";
 import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
@@ -20,12 +20,12 @@ export default function Home() {
             <a href="#faq">FAQ</a>
           </nav>
           <div className="nav-actions">
-            <Link href="/login" className="btn btn-ghost">
+            <a href={appHref("/login")} className="btn btn-ghost">
               <LogIn size={16} /> Login
-            </Link>
-            <Link href="/signup" className="btn btn-primary">
+            </a>
+            <a href={appHref("/signup")} className="btn btn-primary">
               Get started
-            </Link>
+            </a>
           </div>
         </header>
 

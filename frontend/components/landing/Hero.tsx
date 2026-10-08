@@ -3,7 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { appHref } from "@/lib/appUrl";
 import { useRef } from "react";
 import { PhonePreview } from "./PhonePreview";
 
@@ -64,9 +64,9 @@ export function Hero() {
             listen to their reply, send you a short update, and alert you immediately if something is wrong.
           </p>
           <div className="hero-cta">
-            <Link href="/signup" className="btn btn-primary">
+            <a href={appHref("/signup")} className="btn btn-primary">
               Start free for 2 weeks <ArrowRight size={18} />
-            </Link>
+            </a>
             <a href="#how" className="btn btn-soft">
               How it works
             </a>
