@@ -1,5 +1,5 @@
 import type { CountryCode } from "libphonenumber-js";
-import { Field, Input, PasswordInput, Select } from "@/components/ui/Field";
+import { Field, Input, PasswordInput } from "@/components/ui/Field";
 import { PhoneInput, TimeZoneSelect } from "@/components/ui/PhoneInput";
 import { countryByCode, countryForZone } from "@/lib/countries";
 import { PHONE_HINT, RELATIONS } from "@/lib/constants";
@@ -22,13 +22,20 @@ export function StepYou({ form, update, errors }: StepProps) {
         <Input value={c.name} onChange={(e) => set("name", e.target.value)} placeholder="Rahul Sharma" invalid={!!errors["child.name"]} />
       </Field>
       <Field label="Your relation to the parent" error={errors["child.relation"]}>
-        <Select
-          value={c.relation}
-          onChange={(e) => set("relation", e.target.value)}
-          options={RELATIONS}
-          placeholder="Select"
-          invalid={!!errors["child.relation"]}
-        />
+        <div className="chips" role="radiogroup" aria-label="Your relation to the parent">
+          {RELATIONS.map((r) => (
+            <button
+              type="button"
+              key={r}
+              role="radio"
+              aria-checked={c.relation === r}
+              className={`chip ${c.relation === r ? "on" : ""}`}
+              onClick={() => set("relation", r)}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
       </Field>
 
       <Field label="Your WhatsApp number" error={errors["child.whatsapp"]} hint={`Daily updates & alerts go here. ${PHONE_HINT}`}>

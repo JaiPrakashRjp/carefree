@@ -2,6 +2,12 @@ import type { Condition, LivesWith } from "./types";
 
 export const RELATIONS = ["Son", "Daughter", "Son-in-law", "Daughter-in-law", "Grandchild", "Other"];
 
+/** Each language written in its own script, so parents' families recognise it at a glance. */
+export const LANGUAGE_NATIVE: Record<string, string> = {
+  Hindi: "हिन्दी", English: "English", Tamil: "தமிழ்", Telugu: "తెలుగు", Marathi: "मराठी", Bengali: "বাংলা",
+  Gujarati: "ગુજરાતી", Kannada: "ಕನ್ನಡ", Malayalam: "മലയാളം", Punjabi: "ਪੰਜਾਬੀ", Odia: "ଓଡ଼ିଆ",
+};
+
 export const LANGUAGES = [
   "Hindi",
   "English",
