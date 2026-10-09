@@ -14,6 +14,12 @@ interface CountryPickerProps {
   "aria-describedby"?: string;
 }
 
+/** Flag image (emoji flags don't show on Windows, so we use small SVGs from public/flags). */
+function Flag({ code }: { code: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="cp-flag-img" src={`/flags/${code}.svg`} alt="" width={21} height={14} loading="lazy" />;
+}
+
 /** Country picker with search by name ("united"), code ("uk", "uae") or dialling code ("+44"). */
 export function CountryPicker({ value, onChange, variant, ...aria }: CountryPickerProps) {
   const [open, setOpen] = useState(false);
@@ -72,11 +78,11 @@ export function CountryPicker({ value, onChange, variant, ...aria }: CountryPick
       >
         {variant === "dial" ? (
           <>
-            {selected?.flag} +{selected?.dial}
+            <Flag code={value} /> +{selected?.dial}
           </>
         ) : (
           <span className="cp-name">
-            {selected?.flag} {selected?.name ?? "Choose country"}
+            <Flag code={value} /> {selected?.name ?? "Choose country"}
           </span>
         )}
         <ChevronDown size={14} aria-hidden />
@@ -119,7 +125,7 @@ export function CountryPicker({ value, onChange, variant, ...aria }: CountryPick
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(c)}
               >
-                <span className="cp-flag">{c.flag}</span>
+                <Flag code={c.code} />
                 <span className="cp-cname">{c.name}</span>
                 <span className="cp-code">
                   {c.code} · +{c.dial}

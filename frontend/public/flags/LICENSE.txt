@@ -1,0 +1,1 @@
+Flag images: country-flag-icons (MIT licence) by catamphetamine, https://gitlab.com/catamphetamine/country-flag-icons

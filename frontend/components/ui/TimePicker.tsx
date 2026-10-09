@@ -36,7 +36,16 @@ const join = (h12: number, m: number, pm: boolean) => `${pad((h12 % 12) + (pm ? 
 /** Friendly time picker: 12-hour with AM/PM, big buttons, quick presets. Stores "HH:MM" (24-hour). */
 export function TimePicker({ value, onChange, presets, invalid, compact, ...aria }: TimePickerProps) {
   const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    if (!open && root.current) {
+      // Not enough room below the box (and more above)? Open upwards. Phones use a bottom sheet instead.
+      const r = root.current.getBoundingClientRect();
+      setUp(window.innerHeight - r.bottom < 470 && r.top > window.innerHeight - r.bottom);
+    }
+    setOpen((o) => !o);
+  };
   const { h12, m, pm } = split(value);
 
   useEffect(() => {
@@ -60,7 +69,7 @@ export function TimePicker({ value, onChange, presets, invalid, compact, ...aria
         className={`input tp-trigger ${invalid ? "has-err" : ""}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         {...aria}
       >
         <Clock size={16} aria-hidden />
@@ -68,9 +77,21 @@ export function TimePicker({ value, onChange, presets, invalid, compact, ...aria
         <ChevronDown size={14} aria-hidden className="tp-chev" />
       </button>
 
+      {open && <div className="tp-backdrop" aria-hidden onClick={() => setOpen(false)} />}
       {open && (
-        <div className="tp-pop" role="dialog" aria-label="Choose a time">
-          <div className="tp-now">{formatHHMM(join(h12, m, pm))}</div>
+        <div className={`tp-pop ${up ? "tp-up" : ""}`} role="dialog" aria-label="Choose a time">
+          {/* Big time + AM/PM first, so the meaning of the hour is clear before picking it */}
+          <div className="tp-head">
+            <div className="tp-now">{formatHHMM(join(h12, m, pm))}</div>
+            <div className="seg" role="group" aria-label="AM or PM">
+              <button type="button" className={!pm ? "on" : ""} aria-pressed={!pm} onClick={() => onChange(join(h12, m, false))}>
+                AM
+              </button>
+              <button type="button" className={pm ? "on" : ""} aria-pressed={pm} onClick={() => onChange(join(h12, m, true))}>
+                PM
+              </button>
+            </div>
+          </div>
 
           {presets && presets.length > 0 && (
             <div className="tp-row">
@@ -127,19 +148,9 @@ export function TimePicker({ value, onChange, presets, invalid, compact, ...aria
             </div>
           </div>
 
-          <div className="tp-foot">
-            <div className="seg" role="group" aria-label="AM or PM">
-              <button type="button" className={!pm ? "on" : ""} aria-pressed={!pm} onClick={() => onChange(join(h12, m, false))}>
-                AM
-              </button>
-              <button type="button" className={pm ? "on" : ""} aria-pressed={pm} onClick={() => onChange(join(h12, m, true))}>
-                PM
-              </button>
-            </div>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(false)}>
-              Done
-            </button>
-          </div>
+          <button type="button" className="btn btn-primary tp-done" onClick={() => setOpen(false)}>
+            Done · {formatHHMM(join(h12, m, pm))}
+          </button>
         </div>
       )}
     </div>
