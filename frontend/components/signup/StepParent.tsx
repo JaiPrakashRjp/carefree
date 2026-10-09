@@ -5,6 +5,7 @@ import { TimePair } from "@/components/ui/TimePair";
 import { LANGUAGES, LIVES_WITH, PHONE_HINT } from "@/lib/constants";
 import type { ParentForm } from "@/lib/types";
 import type { StepProps } from "./stepProps";
+import { MORNING_PRESETS, TimePicker } from "@/components/ui/TimePicker";
 
 export function StepParent({ form, update, errors }: StepProps) {
   const p = form.parent;
@@ -67,7 +68,7 @@ export function StepParent({ form, update, errors }: StepProps) {
         <TimeZoneSelect country={p.countryCode ?? "IN"} value={p.timezone} onChange={(tz) => set("timezone", tz)} />
       </Field>
       <Field label="Good morning message time (their time)" error={errors["parent.checkin_time"]} hint="A warm greeting every day.">
-        <Input type="time" value={p.checkin_time} onChange={(e) => set("checkin_time", e.target.value)} invalid={!!errors["parent.checkin_time"]} />
+        <TimePicker value={p.checkin_time} onChange={(v) => set("checkin_time", v)} presets={MORNING_PRESETS} invalid={!!errors["parent.checkin_time"]} />
       </Field>
       <div className="span-2">
         <TimePair hhmm={p.checkin_time} parentTz={p.timezone} childTz={form.child.timezone} parentName={p.call_name} />

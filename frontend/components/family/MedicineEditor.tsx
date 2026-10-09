@@ -1,10 +1,14 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Clock, Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { Field, Input } from "@/components/ui/Field";
 import { TimePair } from "@/components/ui/TimePair";
 import { uid } from "@/lib/id";
 import { MEDICINE_KINDS } from "@/lib/constants";
 import type { MedicineForm, MedicineKind } from "@/lib/types";
+import { TimePicker } from "@/components/ui/TimePicker";
+
+/** Common medicine times: after breakfast, lunch, evening tea, dinner. */
+const MEDICINE_PRESETS = ["08:00", "13:00", "17:00", "21:00"];
 
 export const newMedicine = (): MedicineForm => ({
   key: uid(),
@@ -85,13 +89,12 @@ export function MedicineEditor({ medicines, onChange, parentTz, childTz, parentN
               <div className="med-times">
                 {m.times.map((t, j) => (
                   <div className="med-time" key={j}>
-                    <Clock size={15} aria-hidden />
-                    <input
-                      type="time"
-                      className="input"
+                    <TimePicker
                       value={t}
+                      onChange={(v) => setTime(m, j, v)}
+                      presets={MEDICINE_PRESETS}
+                      compact
                       aria-label={`Time ${j + 1}`}
-                      onChange={(e) => setTime(m, j, e.target.value)}
                     />
                     <TimePair hhmm={t} parentTz={parentTz} childTz={childTz} compact />
                     {m.times.length > 1 && (

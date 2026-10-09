@@ -18,6 +18,7 @@ import { CONDITIONS, LANGUAGES, LIVES_WITH, RELATIONS } from "@/lib/constants";
 import { countryForZone, formatHHMM, zoneLabel } from "@/lib/countries";
 import { uid } from "@/lib/id";
 import type { Condition, MedicineForm } from "@/lib/types";
+import { EVENING_PRESETS, MORNING_PRESETS, TimePicker } from "@/components/ui/TimePicker";
 
 const STATUS_TEXT = { active: "Active", awaiting_consent: "Awaiting consent", stopped: "Stopped" } as const;
 const STATUS_PILL = { active: "pill-green", awaiting_consent: "pill-orange", stopped: "pill-sage" } as const;
@@ -128,7 +129,7 @@ export function FamilyDetails({ familyId, focusParentId, onAuthError }: {
             <Field label="City"><Input value={draft.city} onChange={(e) => set("city", e.target.value)} /></Field>
             <Field label="Time zone country"><CountrySelect value={draft._country} onChange={(c) => set("_country", c)} /></Field>
             <Field label="Time zone"><TimeZoneSelect country={draft._country} value={draft.timezone} onChange={(tz) => set("timezone", tz)} /></Field>
-            <Field label="Daily summary time (their time)"><Input type="time" value={draft.summary_time} onChange={(e) => set("summary_time", e.target.value)} /></Field>
+            <Field label="Daily summary time (their time)"><TimePicker value={draft.summary_time} onChange={(v) => set("summary_time", v)} presets={EVENING_PRESETS} /></Field>
           </div>
         ) : (
           <div className="kv-grid">
@@ -229,7 +230,7 @@ function ParentSections({ p, editing, draft, saving, start, setEditing, set, set
             <Field label="WhatsApp" hint="With country code"><Input value={draft.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} /></Field>
             <Field label="Language"><Select value={draft.language} onChange={(e) => set("language", e.target.value)} options={LANGUAGES.includes(draft.language) ? LANGUAGES : [draft.language, ...LANGUAGES]} /></Field>
             <Field label="Lives with"><Select value={livesLabel(draft.lives_with)} onChange={(e) => set("lives_with", LIVES_WITH.find((x) => x.label === e.target.value)?.value)} options={LIVES_WITH.map((x) => x.label)} /></Field>
-            <Field label="Good morning time (their time)"><Input type="time" value={draft.checkin_time} onChange={(e) => set("checkin_time", e.target.value)} /></Field>
+            <Field label="Good morning time (their time)"><TimePicker value={draft.checkin_time} onChange={(v) => set("checkin_time", v)} presets={MORNING_PRESETS} /></Field>
             <Field label="Lives in"><CountrySelect value={draft._country} onChange={(c) => set("_country", c)} /></Field>
             <Field label="Time zone"><TimeZoneSelect country={draft._country} value={draft.timezone} onChange={(tz) => set("timezone", tz)} /></Field>
             <Field label="Address" className="span-2"><Textarea value={draft.address} onChange={(e) => set("address", e.target.value)} /></Field>

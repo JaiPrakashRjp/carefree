@@ -18,6 +18,7 @@ import {
 import { uid } from "@/lib/id";
 import type { MedicineForm, MedicineKind } from "@/lib/types";
 import { isPhone } from "@/lib/validation";
+import { EVENING_PRESETS, MORNING_PRESETS, TimePicker } from "@/components/ui/TimePicker";
 
 interface CardProps {
   family: FamilyDetail;
@@ -162,7 +163,7 @@ export function ScheduleCard({ family, parent, onSaved, onError }: CardProps & {
     <Card icon={<AlarmClock size={20} />} title="Good morning message" sub={`A warm greeting to ${parent.call_name} every day.`}>
       <form className="family-form" onSubmit={(e) => { e.preventDefault(); run(() => updateMyParent(parent.id, { checkin_time: time, timezone: tz })); }}>
         <Field label={`Time (${parent.call_name}'s time)`}>
-          <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
+          <TimePicker value={time} onChange={setTime} presets={MORNING_PRESETS} />
         </Field>
         <Field label={`${parent.call_name} lives in`}>
           <CountrySelect value={country} onChange={(c: CountryCode) => setCountry(c)} />
@@ -300,7 +301,7 @@ export function MySettingsCard({ family, onSaved, onError }: CardProps) {
     <Card icon={<Settings size={20} />} title="Your settings" sub={family.email ?? undefined}>
       <form className="family-form" onSubmit={(e) => { e.preventDefault(); run(() => updateMyFamily({ summary_time: summary, timezone: tz })); }}>
         <Field label="Daily summary time (your time)">
-          <Input type="time" value={summary} onChange={(e) => setSummary(e.target.value)} required />
+          <TimePicker value={summary} onChange={setSummary} presets={EVENING_PRESETS} />
         </Field>
         <Field label="You live in">
           <CountrySelect value={country} onChange={(c: CountryCode) => setCountry(c)} />

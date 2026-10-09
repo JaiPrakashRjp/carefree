@@ -5,6 +5,7 @@ import { countryByCode, countryForZone } from "@/lib/countries";
 import { PHONE_HINT, RELATIONS } from "@/lib/constants";
 import type { ChildForm } from "@/lib/types";
 import type { StepProps } from "./stepProps";
+import { EVENING_PRESETS, TimePicker } from "@/components/ui/TimePicker";
 
 export function StepYou({ form, update, errors }: StepProps) {
   const c = form.child;
@@ -48,7 +49,7 @@ export function StepYou({ form, update, errors }: StepProps) {
         <Input value={c.city} onChange={(e) => set("city", e.target.value)} placeholder="San Jose" />
       </Field>
       <Field label="Daily summary time (your time)" error={errors["child.summary_time"]} hint="When should we send you the update about your parent's day?">
-        <Input type="time" value={c.summary_time} onChange={(e) => set("summary_time", e.target.value)} invalid={!!errors["child.summary_time"]} />
+        <TimePicker value={c.summary_time} onChange={(v) => set("summary_time", v)} presets={EVENING_PRESETS} invalid={!!errors["child.summary_time"]} />
       </Field>
 
       <div className="notice sage span-2">
