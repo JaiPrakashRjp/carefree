@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, onScroll, type Scope, stagger } from "animejs";
-import { ArrowRight, BellRing, Check, HeartHandshake, Lock, Phone, ShieldCheck, Smartphone, UserCheck, Users } from "lucide-react";
+import { ArrowRight, BellRing, Check, HeartHandshake, Linkedin, Lock, Phone, ShieldCheck, Smartphone, UserCheck, Users } from "lucide-react";
 import { useCallback, useRef } from "react";
 import { Brand } from "@/components/ui/Brand";
 import { appHref } from "@/lib/appUrl";
@@ -10,6 +10,7 @@ import { playOnEnter, prefersReducedMotion, useReveal } from "./useReveal";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 export const CONTACT_EMAIL = "haricharan@parentvox.in";
+export const LINKEDIN_URL = "https://www.linkedin.com/in/parentvox/";
 
 // ── A day with ParentVox (parent's time next to the child's time) ──────────
 
@@ -265,6 +266,9 @@ export function SiteFooter() {
         <div className="lp-footer-brand">
           <Brand />
           <p>Daily WhatsApp check-ins for parents living alone, in their own language.</p>
+          <a className="lp-social" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" aria-label="ParentVox on LinkedIn">
+            <Linkedin size={18} /> Follow us on LinkedIn
+          </a>
         </div>
         <nav className="lp-footer-cols" aria-label="Footer">
           <div>
@@ -282,6 +286,7 @@ export function SiteFooter() {
           <div>
             <strong>Company</strong>
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">LinkedIn</a>
             <a href={`${API_URL}/privacy`}>Privacy policy</a>
             <a href={`${API_URL}/terms`}>Terms of service</a>
           </div>

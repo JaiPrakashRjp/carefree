@@ -307,3 +307,8 @@
 
 /* Indian scripts are taller than Latin: give the rotating language word room */
 .lp-swap-wrap { line-height: 1.25; margin-top: 0.08em; }
+.lp-social { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--forest-900); font-size: 14px; font-weight: 600; transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.lp-social svg { color: #0a66c2; }
+.lp-social:hover { background: #0a66c2; border-color: #0a66c2; color: #fff; }
+.lp-social:hover svg { color: #fff; }
+.lp-social:focus-visible { outline: 2px solid var(--sage-500); outline-offset: 2px; }
