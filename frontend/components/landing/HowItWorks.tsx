@@ -1,93 +1,65 @@
 "use client";
 
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { BellRing, ClipboardList, Mic, Send } from "lucide-react";
-import { useRef } from "react";
-
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+import { animate, onScroll, type Scope, stagger } from "animejs";
+import { CalendarClock, ClipboardList, HeartHandshake } from "lucide-react";
+import { useCallback, useRef } from "react";
+import { playOnEnter, prefersReducedMotion, useReveal } from "./useReveal";
 
 const STEPS = [
   {
     icon: ClipboardList,
-    title: "You fill one form",
-    text: "Your parent's language, medicines, health and two emergency contacts. Takes 5 minutes.",
+    title: "Set up in 5 minutes",
+    text: "Tell us your parent's language, their medicines with the exact times, and who to call in an emergency.",
+    chip: "Dolo 650 · 8:00 AM & 9:00 PM",
   },
   {
-    icon: Mic,
-    title: "We check in every morning",
-    text: "A warm voice note in their language, plus simple buttons for medicines and help.",
+    icon: HeartHandshake,
+    title: "Your parent says yes",
+    text: "We ask your parent for permission on WhatsApp. One tap on Yes and they're in. Emergency contacts accept too.",
+    chip: "✅ Yes, message me daily",
   },
   {
-    icon: Send,
-    title: "You get a daily update",
-    text: "Sleep, medicines, mood and anything unusual, in a short WhatsApp message.",
-  },
-  {
-    icon: BellRing,
-    title: "Instant alerts if needed",
-    text: "Falls, pain or no reply? We alert you, then your contacts, until someone responds.",
+    icon: CalendarClock,
+    title: "Looked after, every day",
+    text: "A good-morning voice note, reminders at each medicine time, and a summary for you at the time you choose.",
+    chip: "📋 Your summary · 7:00 PM your time",
   },
 ];
 
 export function HowItWorks() {
   const root = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      gsap.from(".step-card", {
-        y: 40,
-        opacity: 0,
-        duration: 0.7,
-        stagger: 0.12,
-        ease: "power3.out",
-        scrollTrigger: { trigger: ".steps-grid", start: "top 80%" },
-      });
-      gsap.from(".safety", {
-        y: 40,
-        opacity: 0,
-        duration: 0.8,
-        ease: "power3.out",
-        scrollTrigger: { trigger: ".safety", start: "top 85%" },
-      });
-    },
-    { scope: root },
-  );
+  const extra = useCallback((_scope: Scope) => {
+    if (prefersReducedMotion()) return;
+    // The line between the steps fills in as you scroll through the section
+    animate(".lp-steps-line span", {
+      scaleX: [0, 1],
+      ease: "linear",
+      autoplay: onScroll({ target: ".lp-steps", enter: "bottom-=100 top", leave: "center+=100 center", sync: 0.6 }),
+    });
+    playOnEnter(".lp-steps", ".lp-step-num", { scale: [0.6, 1], opacity: [0, 1], delay: stagger(220), duration: 700, ease: "outBack(2)" });
+  }, []);
+  useReveal(root, extra);
 
   return (
-    <section className="section" id="how" ref={root}>
-      <h2>How it works</h2>
-      <p className="sub">Nothing to install for your parents. Everything happens on WhatsApp.</p>
-      <div className="steps-grid">
-        {STEPS.map(({ icon: Icon, title, text }, i) => (
-          <div className="card step-card" key={title}>
-            <span className="step-num">0{i + 1}</span>
-            <span className="step-icon">
-              <Icon size={20} />
-            </span>
+    <section className="lp-section" id="how" ref={root}>
+      <div className="lp-head" data-reveal>
+        <span className="lp-eyebrow">How it works</span>
+        <h2>Three steps. Nothing for your parent to install.</h2>
+        <p>Everything happens on the WhatsApp your parent already uses.</p>
+      </div>
+      <div className="lp-steps">
+        <div className="lp-steps-line" aria-hidden>
+          <span />
+        </div>
+        {STEPS.map(({ icon: Icon, title, text, chip }, i) => (
+          <article className="lp-step" key={title} data-reveal>
+            <span className="lp-step-num">{i + 1}</span>
+            <span className="lp-icon"><Icon size={20} /></span>
             <h3>{title}</h3>
             <p>{text}</p>
-          </div>
+            <span className="lp-chip">{chip}</span>
+          </article>
         ))}
-      </div>
-
-      <div className="safety" id="safety" style={{ marginTop: 32 }}>
-        <div>
-          <span className="pill" style={{ background: "rgba(255,255,255,0.1)", color: "#dfe6db" }}>
-            Safety first
-          </span>
-          <h2 style={{ marginTop: 14 }}>Built so no emergency is missed</h2>
-          <p style={{ color: "#cfd8cb", lineHeight: 1.6 }}>
-            ParentVox is a companion, not a medical service. In any emergency, always call 112 first.
-          </p>
-        </div>
-        <ul>
-          <li>Every reply is checked for danger signs by AI and a keyword safety net.</li>
-          <li>Urgent alerts go to you, then your emergency contacts, until someone replies &quot;OK&quot;.</li>
-          <li>Our team is notified of every urgent alert during the beta.</li>
-          <li>Your parent can reply STOP at any time.</li>
-        </ul>
       </div>
     </section>
   );

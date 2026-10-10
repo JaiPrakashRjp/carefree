@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans } from "next/font/google";
 import "./globals.css";
+import "./landing.css";
 
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
