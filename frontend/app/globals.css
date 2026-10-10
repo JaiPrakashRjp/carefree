@@ -85,7 +85,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; }
 .brand img { display: block; height: auto; }
 .brand-light img { height: 40px; width: auto; }
-.brand-full img { height: 64px; width: auto; max-width: 100%; }
+.brand-full img { height: 57px; width: auto; max-width: 100%; }
 .brand-dark { color: #fff; gap: 10px; }
 .brand-dark img { width: 34px; height: 34px; }
 .login-card .brand-full { justify-content: center; margin-bottom: 4px; }

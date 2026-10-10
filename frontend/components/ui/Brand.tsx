@@ -5,7 +5,7 @@ import Link from "next/link";
  * ParentVox logo (images in public/brand).
  * - "light" (default): icon + ParentVox, for white / light backgrounds
  * - "dark": white icon + white name, for the dark sidebars
- * - "full": logo with the "Care for you Always" tagline, e.g. on the login page
+ * - "full": logo with the "Care for your parents, always" tagline, e.g. on the login page
  */
 export function Brand({ variant = "light" }: { variant?: "light" | "dark" | "full" }) {
   return (
@@ -16,9 +16,9 @@ export function Brand({ variant = "light" }: { variant?: "light" | "dark" | "ful
           <span>ParentVox</span>
         </>
       ) : variant === "full" ? (
-        <Image src="/brand/parentvox-logo.png" alt="ParentVox: Care for you Always" width={240} height={64} priority />
+        <Image src="/brand/parentvox-logo.png" alt="ParentVox: Care for your parents, always" width={240} height={57} priority />
       ) : (
-        <Image src="/brand/parentvox-wordmark.png" alt="ParentVox" width={165} height={44} priority />
+        <Image src="/brand/parentvox-wordmark.png" alt="ParentVox" width={167} height={40} priority />
       )}
     </Link>
   );
