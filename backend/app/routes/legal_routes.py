@@ -62,7 +62,7 @@ needed to provide the service, and delete it on request.</p>
 contacting us. We follow India's Digital Personal Data Protection Act, 2023.</p>
 
 <h2>Contact</h2>
-<p>Questions or deletion requests: <a href="mailto:hari@parentvox.in">hari@parentvox.in</a></p>
+<p>Questions or deletion requests: <a href="mailto:haricharan@parentvox.in">haricharan@parentvox.in</a></p>
 </main></body></html>"""
 
 TERMS_HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
