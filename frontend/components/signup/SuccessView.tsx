@@ -5,12 +5,14 @@ import gsap from "gsap";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import { useSiteHome } from "@/lib/appUrl";
 import { formatHHMM } from "@/lib/countries";
 import type { SignupForm } from "@/lib/types";
 
 gsap.registerPlugin(useGSAP);
 
 export function SuccessView({ form }: { form: SignupForm }) {
+  const home = useSiteHome();
   const root = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -54,9 +56,9 @@ export function SuccessView({ form }: { form: SignupForm }) {
           <Link href="/login" className="btn btn-primary">
             Go to your dashboard
           </Link>
-          <Link href="/" className="btn btn-soft">
+          <a href={home} className="btn btn-soft">
             Back to home
-          </Link>
+          </a>
         </div>
       </div>
     </div>

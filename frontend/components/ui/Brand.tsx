@@ -1,5 +1,7 @@
+"use client";
+
 import Image from "next/image";
-import Link from "next/link";
+import { useSiteHome } from "@/lib/appUrl";
 
 /**
  * ParentVox logo (images in public/brand).
@@ -8,8 +10,9 @@ import Link from "next/link";
  * - "full": logo with the "Care for your parents, always" tagline, e.g. on the login page
  */
 export function Brand({ variant = "light" }: { variant?: "light" | "dark" | "full" }) {
+  const home = useSiteHome(); // dev.parentvox.in → parentvox.in
   return (
-    <Link href="/" className={`brand brand-${variant}`} aria-label="ParentVox home">
+    <a href={home} className={`brand brand-${variant}`} aria-label="ParentVox home">
       {variant === "dark" ? (
         <>
           <Image src="/brand/parentvox-mark-light.png" alt="" width={36} height={36} priority />
@@ -20,6 +23,6 @@ export function Brand({ variant = "light" }: { variant?: "light" | "dark" | "ful
       ) : (
         <Image src="/brand/parentvox-wordmark.png" alt="ParentVox" width={167} height={40} priority />
       )}
-    </Link>
+    </a>
   );
 }

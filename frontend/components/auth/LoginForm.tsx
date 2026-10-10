@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
 import { Field, Input, PasswordInput } from "@/components/ui/Field";
 import { login } from "@/lib/auth";
+import { useSiteHome } from "@/lib/appUrl";
 import { familyLogin } from "@/lib/familyApi";
 
 /**
@@ -37,6 +38,7 @@ const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefe
 
 export function LoginForm() {
   const router = useRouter();
+  const home = useSiteHome(); // "Back to home" → parentvox.in, not the app address
   const root = useRef<HTMLElement>(null);
   const card = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState("");
@@ -65,9 +67,9 @@ export function LoginForm() {
       <aside className="auth-brand">
         <span className="auth-glow" aria-hidden />
         <div className="auth-brand-copy">
-          <Link href="/" aria-label="ParentVox home" className="auth-logo">
+          <a href={home} aria-label="ParentVox home" className="auth-logo">
             <Image src="/brand/parentvox-logo-light.png" alt="ParentVox: Care for your parents, always" width={240} height={57} priority />
-          </Link>
+          </a>
           <h2>Your parents, looked after every single day.</h2>
           <p>
             Check today&apos;s update, change medicines and times, or manage your family, all from one place.
@@ -159,9 +161,9 @@ export function LoginForm() {
           <Link href="/signup" className="btn btn-soft auth-submit">
             <UserPlus size={17} /> Sign up a parent
           </Link>
-          <Link href="/" className="auth-back">
+          <a href={home} className="auth-back">
             <ArrowLeft size={15} /> Back to home
-          </Link>
+          </a>
         </form>
       </section>
     </main>
