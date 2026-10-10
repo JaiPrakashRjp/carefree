@@ -37,7 +37,7 @@ export default function Home() {
           <span>© {new Date().getFullYear()} ParentVox</span>
           <nav className="footer-links">
             <a href="#faq">FAQ</a>
-            <a href="mailto:jai@parentvox.in">jai@parentvox.in</a>
+            <a href="mailto:hari@parentvox.in">hari@parentvox.in</a>
             <a href={`${API_URL}/privacy`}>Privacy</a>
             <a href={`${API_URL}/terms`}>Terms</a>
           </nav>
