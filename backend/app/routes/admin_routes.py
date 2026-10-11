@@ -1,5 +1,6 @@
 """Staff API: families and their full conversation history. Requires login (super_admin or admin)."""
 
+import logging
 import uuid
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -15,6 +16,7 @@ from app.routes.deps import any_staff
 from app.schemas.conversation import ConversationDay, ConversationOut, FamilyOut, MessageOut, ParentBrief
 from app.services import signup_service
 
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(any_staff)])
 
@@ -102,7 +104,9 @@ def resend_invites(parent_id: uuid.UUID) -> dict[str, int]:
         parent = session.get(Parent, parent_id)
         if parent is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Parent not found")
-        return signup_service.send_invites(session, parent)
+        sent = signup_service.send_invites(session, parent)
+        log.info("Invites re-sent for parent %s: %s", parent_id, sent)
+        return sent
 
 
 @router.get("/families/{family_id}/conversation/days", response_model=list[ConversationDay])

@@ -1,5 +1,6 @@
 """Team management. Super admin only."""
 
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -11,6 +12,8 @@ from app.routes.deps import super_admin_only
 from app.schemas.auth import UserCreate, UserOut, UserUpdate
 from app.services.auth_service import hash_password
 
+log = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/admin/users", tags=["users"])
 
 
@@ -21,7 +24,7 @@ def list_users(_: User = Depends(super_admin_only)) -> list[UserOut]:
 
 
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def create_user(body: UserCreate, _: User = Depends(super_admin_only)) -> UserOut:
+def create_user(body: UserCreate, me: User = Depends(super_admin_only)) -> UserOut:
     with get_session() as session:
         users = UserDAO(session)
         if users.get_by_email(body.email):
@@ -29,6 +32,7 @@ def create_user(body: UserCreate, _: User = Depends(super_admin_only)) -> UserOu
         user = users.add(
             User(email=body.email, name=body.name, password_hash=hash_password(body.password), role=body.role, is_active=True)
         )
+        log.info("Team user %s (%s) created by %s", user.email, user.role, me.email)
         return UserOut.model_validate(user)
 
 
@@ -52,4 +56,5 @@ def update_user(user_id: uuid.UUID, body: UserUpdate, me: User = Depends(super_a
         if body.is_active is not None:
             user.is_active = body.is_active
         session.flush()
+        log.info("Team user %s updated by %s: role=%s, active=%s", user.email, me.email, user.role, user.is_active)
         return UserOut.model_validate(user)

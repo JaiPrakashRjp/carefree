@@ -57,6 +57,13 @@ def window_open(session: Session, party: "Party") -> bool:
 
 def _record(session: Session, party: Party, *, direction: str, kind: str, content: str | None,
             status: str, wa_id: str | None = None, transcript: str | None = None) -> Message:
+    # Who / what kind / result only: the message text stays in the database, not in the logs.
+    log.log(
+        logging.WARNING if status == "failed" else logging.INFO,
+        "WhatsApp %s %s %s %s (%s, family %s) %s%s",
+        "IN " if direction == "inbound" else "OUT", kind, "from" if direction == "inbound" else "to",
+        party.phone, party.role, party.family_id, status, f" [{wa_id}]" if wa_id else "",
+    )
     return MessageDAO(session).log(
         family_id=party.family_id,
         parent_id=party.parent_id,
@@ -79,7 +86,8 @@ def _send(session: Session, party: Party, kind: str, content: str, send_fn) -> s
     """Runs send_fn(); records the message as sent or failed. Re-raises failures for the caller."""
     try:
         result = send_fn()
-    except Exception:
+    except Exception as exc:
+        log.warning("WhatsApp send of %s to %s failed: %s", kind, party.phone, exc)
         _record(session, party, direction="outbound", kind=kind, content=content, status="failed")
         raise
     wa_id, kind = result if isinstance(result, tuple) else (result, kind)

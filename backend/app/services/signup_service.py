@@ -85,6 +85,11 @@ def register(req: SignupRequest) -> SignupResponse:
             next_priority += 1
         session.flush()
         family_id, parent_id = family.id, parent.id
+        log.info(
+            "Sign-up saved: family %s (%s, %s) → parent %s (%s, %s, %s), %d medicine(s), %d contact(s)",
+            family_id, req.child.email, req.child.whatsapp, parent_id, req.parent.whatsapp,
+            req.parent.language, req.parent.timezone, len(req.medicines), len(req.contacts),
+        )
 
     notify_admin(f"🆕 New sign-up: {req.child.name} for {req.parent.name} ({req.parent.language})")
     return SignupResponse(

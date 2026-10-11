@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import Callable
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.models import User
@@ -12,11 +12,13 @@ from app.services import auth_service
 _bearer = HTTPBearer(auto_error=False)
 
 
-def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> User:
+def current_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> User:
     if creds is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in", headers={"WWW-Authenticate": "Bearer"})
     try:
-        return auth_service.user_from_token(creds.credentials)
+        user = auth_service.user_from_token(creds.credentials)
+        request.state.actor = user.email  # shown on the request's log line
+        return user
     except auth_service.AuthError as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc), headers={"WWW-Authenticate": "Bearer"}) from exc
 
@@ -34,11 +36,13 @@ any_staff = require_roles("super_admin", "admin")
 super_admin_only = require_roles("super_admin")
 
 
-def current_family_id(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> uuid.UUID:
+def current_family_id(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> uuid.UUID:
     """The family (son / daughter) logged in to the family dashboard."""
     if creds is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in", headers={"WWW-Authenticate": "Bearer"})
     try:
-        return auth_service.family_id_from_token(creds.credentials)
+        family_id = auth_service.family_id_from_token(creds.credentials)
+        request.state.actor = f"family {family_id}"
+        return family_id
     except auth_service.AuthError as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc), headers={"WWW-Authenticate": "Bearer"}) from exc

@@ -113,9 +113,11 @@ def family_details(family_id: uuid.UUID) -> FamilyDetail:
 def update_family(family_id: uuid.UUID, body: FamilyUpdate) -> FamilyDetail:
     with get_session() as session:
         family = _family_or_404(session, family_id)
-        for field, value in body.model_dump(exclude_unset=True).items():
+        changes = body.model_dump(exclude_unset=True)
+        for field, value in changes.items():
             setattr(family, field, value)
         _commit_or_conflict(session)
+        log.info("Family %s updated: %s", family_id, ", ".join(changes) or "nothing")
         return _detail(session, family)
 
 
@@ -129,6 +131,7 @@ def update_parent(parent_id: uuid.UUID, body: ParentUpdate, background: Backgrou
         for field, value in changes.items():
             setattr(parent, field, list(value) if field == "conditions" else value)
         _commit_or_conflict(session)
+        log.info("Parent %s updated: %s", parent_id, ", ".join(changes) or "nothing")
         if changes.keys() & {"name", "call_name", "language", "lives_with", "conditions", "other_conditions"}:
             background.add_task(_rebuild_profile, parent.id)
         return _detail(session, parent.family)
@@ -144,6 +147,8 @@ def replace_medicines(parent_id: uuid.UUID, body: list[MedicineEdit], background
                 parent_id=parent.id, name=m.name.strip(), kind=m.kind, dose=m.dose, times=list(m.times), critical=m.critical,
             ))
         session.flush()
+        log.info("Parent %s medicines replaced: %d medicine(s), %d dose time(s)",
+                 parent_id, len(body), sum(len(m.times) for m in body))
         background.add_task(_rebuild_profile, parent.id)
         return _detail(session, parent.family)
 
@@ -166,4 +171,5 @@ def replace_contacts(family_id: uuid.UUID, body: ContactsReplace) -> FamilyDetai
             )
         session.flush()
         session.refresh(family)
+        log.info("Family %s emergency contacts replaced: %d contact(s)", family_id, len(body.contacts))
         return _detail(session, family)

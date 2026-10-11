@@ -21,8 +21,8 @@ async function signIn(email: string, password: string): Promise<"/admin" | "/fam
     await login(email, password);
     return "/admin";
   } catch (err) {
-    // Server unreachable: no point trying the family login.
-    if (err instanceof Error && err.message.startsWith("Could not reach")) throw err;
+    // Server unreachable or team account locked: show that, don't fall through to the family login.
+    if (err instanceof Error && /^(Could not reach|Too many attempts)/.test(err.message)) throw err;
   }
   await familyLogin(email, password); // throws "Incorrect email or password" if neither matches
   return "/family";

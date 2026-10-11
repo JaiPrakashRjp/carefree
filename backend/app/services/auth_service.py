@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import hmac
+import logging
 import secrets
 import uuid
 from datetime import timedelta
@@ -14,6 +15,8 @@ from app.dao import FamilyDAO, UserDAO
 from app.db import get_session
 from app.models import User
 from app.utils import now_utc
+
+log = logging.getLogger(__name__)
 
 # scrypt parameters: ~16 MB memory per hash, strong for password storage.
 _N, _R, _P, _DKLEN = 2**14, 8, 1, 64
@@ -121,15 +124,25 @@ def authenticate(email: str, password: str) -> tuple[User, str]:
     key = email.strip().lower()
     count, locked_until = _failures.get(key, (0, None))
     if locked_until and now_utc() < locked_until:
+        log.warning("Team login refused for %s: locked until %s", key, locked_until)
         raise AuthError("Too many attempts. Try again in 10 minutes.")
 
     with get_session() as session:
         user = UserDAO(session).get_by_email(key)
-        if user is None or not user.is_active or not verify_password(password, user.password_hash):
+        reason = (
+            "no team account with this email" if user is None
+            else "account disabled" if not user.is_active
+            else "wrong password" if not verify_password(password, user.password_hash)
+            else None
+        )
+        if reason:
             count += 1
             _failures[key] = (count, now_utc() + _LOCK if count >= _MAX_FAILURES else None)
+            log.warning("Team login failed for %s: %s (%d/%d)%s", key, reason, count, _MAX_FAILURES,
+                        " → LOCKED for 10 minutes" if count >= _MAX_FAILURES else "")
             raise AuthError("Incorrect email or password")
         _failures.pop(key, None)
+        log.info("Team login OK: %s (%s)", key, user.role)
         user.last_login_at = now_utc()
         session.flush()
         return user, create_token(user)
@@ -138,13 +151,16 @@ def authenticate(email: str, password: str) -> tuple[User, str]:
 def _check_lock(key: str) -> int:
     count, locked_until = _failures.get(key, (0, None))
     if locked_until and now_utc() < locked_until:
+        log.warning("Login refused for %s: locked until %s", key, locked_until)
         raise AuthError("Too many attempts. Try again in 10 minutes.")
     return count
 
 
-def _fail(key: str, count: int) -> None:
+def _fail(key: str, count: int, reason: str) -> None:
     count += 1
     _failures[key] = (count, now_utc() + _LOCK if count >= _MAX_FAILURES else None)
+    log.warning("Login failed for %s: %s (%d/%d)%s", key, reason, count, _MAX_FAILURES,
+                " → LOCKED for 10 minutes" if count >= _MAX_FAILURES else "")
     raise AuthError("Incorrect email or password")
 
 
@@ -154,9 +170,12 @@ def authenticate_family(email: str, password: str) -> tuple[uuid.UUID, str, str]
     count = _check_lock(key)
     with get_session() as session:
         family = FamilyDAO(session).get_by_email(email)
-        if family is None or not family.password_hash or not verify_password(password, family.password_hash):
-            _fail(key, count)
+        if family is None:
+            _fail(key, count, "no family account with this email")
+        if not family.password_hash or not verify_password(password, family.password_hash):
+            _fail(key, count, "wrong password")
         _failures.pop(key, None)
+        log.info("Family login OK: %s (family %s)", key, family.id)
         family.last_login_at = now_utc()
         return family.id, family.child_name, _token(family.id, FAMILY_ROLE)
 
@@ -166,8 +185,10 @@ def change_family_password(family_id: uuid.UUID, current: str, new: str) -> None
     with get_session() as session:
         family = FamilyDAO(session).get(family_id)
         if family is None or not family.password_hash or not verify_password(current, family.password_hash):
+            log.warning("Family %s: password change refused (current password wrong)", family_id)
             raise AuthError("Current password is incorrect")
         family.password_hash = hash_password(new)
+        log.info("Family %s changed their password", family_id)
 
 
 def change_password(user_id: uuid.UUID, current: str, new: str) -> None:
@@ -175,5 +196,7 @@ def change_password(user_id: uuid.UUID, current: str, new: str) -> None:
     with get_session() as session:
         user = UserDAO(session).get(user_id)
         if user is None or not verify_password(current, user.password_hash):
+            log.warning("Team user %s: password change refused (current password wrong)", user_id)
             raise AuthError("Current password is incorrect")
         user.password_hash = hash_password(new)
+        log.info("Team user %s changed their password", user_id)

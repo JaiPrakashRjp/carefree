@@ -12,6 +12,6 @@ worker_class = "uvicorn.workers.UvicornWorker"
 timeout = 120  # AI calls (Gemini) can take a while
 graceful_timeout = 30
 keepalive = 5
-accesslog = "-"  # → journalctl
+accesslog = None  # the app logs every request itself (real client IP, timing, request id) → journalctl
 errorlog = "-"
 loglevel = "info"

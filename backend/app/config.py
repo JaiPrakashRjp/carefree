@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     app_base_url: str = "http://localhost:8000"
     frontend_origin: str = "http://localhost:3000"
 
+    # Logging
+    log_level: str = "INFO"  # DEBUG for even more detail
+    log_file: str = ""  # e.g. /var/log/parentvox-dev/api.log (also always printed → journalctl)
+    slow_request_ms: int = 3000  # requests slower than this are logged as warnings
+
     # Database (Postgres, e.g. Supabase). Shared with Alembic.
     database_url: str = ""
 
@@ -33,13 +38,13 @@ class Settings(BaseSettings):
     whatsapp_api_version: str = "v21.0"
     whatsapp_verify_token: str = ""
     whatsapp_app_secret: str = ""
-    wa_template_checkin: str = "daily_checkin"
-    wa_template_alert: str = "urgent_alert"
-    wa_template_contact_invite: str = "contact_invite"
-    wa_template_parent_intro: str = "parent_intro"
+    wa_template_checkin: str = "parentvox_daily_checkin"
+    wa_template_alert: str = "parentvox_urgent_alert"
+    wa_template_contact_invite: str = "parentvox_contact_invite"
+    wa_template_parent_intro: str = "parentvox_consent_request"  # Utility (the Marketing intro gets blocked)
     wa_template_child_welcome: str = "parentvox_child_welcome"
     wa_template_medicine: str = "parentvox_medicine_reminder"
-    wa_template_summary: str = "daily_summary"
+    wa_template_summary: str = "parentvox_daily_summary"
     wa_template_language: str = "en"
 
     # Voice

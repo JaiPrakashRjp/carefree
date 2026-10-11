@@ -1,6 +1,7 @@
 """Founder alerts and job health. If anything breaks, the founder must know immediately."""
 
 import logging
+import time
 from collections.abc import Callable
 
 from app.config import settings
@@ -27,8 +28,10 @@ def notify_admin(text: str) -> None:
 
 def run_job(name: str, fn: Callable[[], None]) -> None:
     """Wraps every scheduled job: records health and alerts the founder on failure."""
+    started = time.perf_counter()
     try:
         fn()
+        log.debug("Job %s done in %.0fms", name, (time.perf_counter() - started) * 1000)
         job_status[name] = {"last_ok": now_utc().isoformat(), "last_error": None}
     except Exception as exc:
         log.exception("Job %s failed", name)
