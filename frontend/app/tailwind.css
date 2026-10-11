@@ -1,0 +1,99 @@
+/*
+  Tailwind + shadcn/ui, used by the landing page.
+  - No global preflight: the app pages (login, sign-up, dashboards) keep their own styles in globals.css.
+    The landing page gets the same reset, scoped to its root `.pv` (see @layer base below).
+  - shadcn's colour tokens are prefixed --pv-* so they never clash with globals.css (--card, --muted, …).
+*/
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.9rem;
+
+  --pv-background: #faf8f2;
+  --pv-foreground: #13231a;
+  --pv-card: #ffffff;
+  --pv-card-foreground: #13231a;
+  --pv-popover: #ffffff;
+  --pv-popover-foreground: #13231a;
+  --pv-primary: #123524;
+  --pv-primary-foreground: #ffffff;
+  --pv-secondary: #edf3ea;
+  --pv-secondary-foreground: #123524;
+  --pv-muted: #f3f2ec;
+  --pv-muted-foreground: #5b6a61;
+  --pv-accent: #e6f0e3;
+  --pv-accent-foreground: #123524;
+  --pv-destructive: #c8553d;
+  --pv-border: #e3e5dc;
+  --pv-input: #e3e5dc;
+  --pv-ring: #3a8a3f;
+}
+
+@theme inline {
+  --color-background: var(--pv-background);
+  --color-foreground: var(--pv-foreground);
+  --color-card: var(--pv-card);
+  --color-card-foreground: var(--pv-card-foreground);
+  --color-popover: var(--pv-popover);
+  --color-popover-foreground: var(--pv-popover-foreground);
+  --color-primary: var(--pv-primary);
+  --color-primary-foreground: var(--pv-primary-foreground);
+  --color-secondary: var(--pv-secondary);
+  --color-secondary-foreground: var(--pv-secondary-foreground);
+  --color-muted: var(--pv-muted);
+  --color-muted-foreground: var(--pv-muted-foreground);
+  --color-accent: var(--pv-accent);
+  --color-accent-foreground: var(--pv-accent-foreground);
+  --color-destructive: var(--pv-destructive);
+  --color-border: var(--pv-border);
+  --color-input: var(--pv-input);
+  --color-ring: var(--pv-ring);
+
+  /* ParentVox brand */
+  --color-brand: #3a8a3f;
+  --color-brand-soft: #e3f0df;
+  --color-forest: #0f2a1c;
+  --color-cream: #f6f1e4;
+  --color-saffron: #e8a33d;
+  --color-wa: #e7f8d9;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+}
+
+@keyframes pv-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes pv-bar { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+@keyframes pv-aurora {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(8%, -6%) scale(1.15); }
+  66% { transform: translate(-6%, 5%) scale(0.95); }
+}
+.pv .pv-marquee { animation: pv-marquee 45s linear infinite; }
+.pv .pv-marquee-rev { animation: pv-marquee 50s linear infinite reverse; }
+.pv .pv-bar { animation: pv-bar 1.1s ease-in-out infinite; transform-origin: center; }
+.pv .pv-aurora { animation: pv-aurora 18s ease-in-out infinite; }
+.pv .pv-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv .pv-marquee, .pv .pv-marquee-rev, .pv .pv-bar, .pv .pv-aurora { animation: none; }
+}
+
+/* Tailwind's preflight, only inside the landing page */
+@layer base {
+  .pv *, .pv ::before, .pv ::after { border: 0 solid var(--pv-border); }
+  .pv :where(h1, h2, h3, h4, h5, h6, p, blockquote, figure, dl, dd, ul, ol) { margin: 0; }
+  .pv :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  .pv :where(ul, ol) { list-style: none; padding: 0; }
+  .pv :where(img, video) { display: block; max-width: 100%; height: auto; }
+  .pv :where(button) { background: transparent; color: inherit; padding: 0; }
+  .pv { background: var(--pv-background); color: var(--pv-foreground); }
+}

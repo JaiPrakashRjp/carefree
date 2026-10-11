@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Bento } from "@/components/landing/Bento";
+import { FinalCta, Faq, SiteFooter } from "@/components/landing/Closing";
 import { Hero } from "@/components/landing/Hero";
-import { HowItWorks } from "@/components/landing/HowItWorks";
-import { LanguageMarquee } from "@/components/landing/LanguageMarquee";
-import { DayTimeline, Faq, FinalCta, ForBoth, SafetyBand, SiteFooter } from "@/components/landing/LowerSections";
 import { NavBar } from "@/components/landing/NavBar";
+import { Manifesto } from "@/components/landing/Manifesto";
+import { Features, HowItWorks, LanguageMarquee, Safety } from "@/components/landing/Sections";
+import { Story } from "@/components/landing/Story";
+import "./tailwind.css";
 
 // The one page search engines should list, whichever address it was opened on.
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -24,17 +25,17 @@ const ORGANIZATION = {
 
 export default function Home() {
   return (
-    <div className="lp">
+    <div className="pv min-h-screen overflow-x-clip antialiased">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION) }} />
       <NavBar />
       <main>
         <Hero />
         <LanguageMarquee />
+        <Manifesto />
         <HowItWorks />
-        <Bento />
-        <DayTimeline />
-        <ForBoth />
-        <SafetyBand />
+        <Story />
+        <Features />
+        <Safety />
         <Faq />
         <FinalCta />
       </main>

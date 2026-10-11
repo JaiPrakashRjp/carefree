@@ -1,181 +1,220 @@
 "use client";
 
-import { animate, createScope, createTimeline, splitText, stagger, utils } from "animejs";
-import { ArrowRight, Check, Clock3, Globe2, PlayCircle, Smartphone } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { motion, type MotionValue, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ArrowRight, CheckCheck, Clock3, Globe2, Play, Smartphone } from "lucide-react";
+import { useRef } from "react";
+import { Button } from "@/components/shadcn/button";
 import { appHref } from "@/lib/appUrl";
-import { prefersReducedMotion } from "./useReveal";
+import { cn } from "@/lib/utils";
+import { Container, Wave } from "./shared";
 
-/** The headline's last word cycles through these, written in each language's own script. */
-const SWAP = ["తెలుగు", "हिन्दी", "தமிழ்", "ಕನ್ನಡ", "മലയാളം", "বাংলা", "मराठी", "ગુજરાતી", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "English"];
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** One morning on WhatsApp, in Telugu, with English translations under each message. */
+/** One morning on WhatsApp, in Telugu, with English under each message. */
 const CHAT = [
-  { who: "pv", kind: "voice", text: "శుభోదయం అమ్మా! రాత్రి బాగా నిద్రపోయారా?", en: "Good morning Amma! Did you sleep well?", time: "9:00 AM" },
-  { who: "parent", kind: "voice", text: "బాగానే నిద్రపోయాను, కొంచెం మోకాలు నొప్పి.", en: "Slept well, slight knee pain.", time: "9:04 AM" },
-  { who: "pv", kind: "text", text: "విశ్రాంతి తీసుకోండి అమ్మా. రాహుల్‌కి చెప్తాను 🙏", en: "Please rest, Amma. I'll let Rahul know.", time: "9:04 AM" },
-  { who: "pv", kind: "meds", text: "💊 మందు సమయం: Dolo 650 (1 tablet)", en: "Time for your medicine: Dolo 650", time: "2:00 PM" },
+  { who: "pv", voice: true, text: "శుభోదయం అమ్మా! రాత్రి బాగా నిద్రపోయారా?", en: "Good morning Amma! Did you sleep well?", time: "9:00 AM" },
+  { who: "parent", voice: true, text: "బాగానే నిద్రపోయాను, కొంచెం మోకాలు నొప్పి.", en: "Slept well, slight knee pain.", time: "9:04 AM" },
+  { who: "pv", voice: false, text: "విశ్రాంతి తీసుకోండి అమ్మా. రాహుల్‌కి చెప్తాను 🙏", en: "Please rest, Amma. I'll let Rahul know.", time: "9:04 AM" },
 ] as const;
 
-const WAVE = [6, 12, 18, 10, 22, 14, 8, 16, 20, 9, 13, 18, 7, 15, 11, 19, 8, 12];
+const WAVE = [6, 12, 18, 10, 20, 14, 8, 16, 19, 9, 13, 17, 7, 14, 10];
+const WORDS = ["Your", "parents,", "cared", "for", "every", "single", "day."];
 
-export function Hero() {
-  const root = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!root.current) return;
-    if (prefersReducedMotion()) return;
-    let timer: ReturnType<typeof setInterval> | undefined;
-
-    const scope = createScope({ root }).add(() => {
-      // Soft moving glow behind the hero
-      animate(".lp-blob", {
-        x: () => utils.random(-70, 70),
-        y: () => utils.random(-40, 40),
-        scale: () => utils.random(0.9, 1.2, 2),
-        duration: () => utils.random(6000, 9000),
-        ease: "inOutSine",
-        loop: true,
-        alternate: true,
-      });
-
-      // Headline words rise in one after another
-      const { words } = splitText(".lp-hero-line", { words: { wrap: "clip" } });
-      utils.set(".lp-hero-fade", { opacity: 0, y: 18 });
-      utils.set(".lp-msg, .lp-float, .lp-swap-wrap", { opacity: 0 });
-
-      createTimeline({ defaults: { ease: "outExpo" } })
-        .add(".lp-hero-badge", { opacity: [0, 1], y: [12, 0], duration: 600 })
-        .add(words, { y: ["100%", "0%"], duration: 900, delay: stagger(55) }, "-=300")
-        .add(".lp-swap-wrap", { opacity: [0, 1], y: [20, 0], duration: 700 }, "-=500")
-        .add(".lp-hero-fade", { opacity: 1, y: 0, duration: 700, delay: stagger(100) }, "-=600")
-        .add(".lp-phone", { opacity: [0, 1], y: [40, 0], rotate: [3, 0], duration: 1000 }, "-=900")
-        .add(".lp-msg", { opacity: [0, 1], y: [14, 0], scale: [0.96, 1], duration: 500, delay: stagger(700) }, "-=200")
-        .add(".lp-med-taken", { backgroundColor: ["#ffffff", "#262e29"], color: ["#0a7d64", "#ffffff"], duration: 400 }, "+=300")
-        .add(".lp-float", { opacity: [0, 1], x: [24, 0], duration: 700, delay: stagger(250) }, "-=100");
-
-      // Voice notes "play"
-      animate(".lp-wave span", {
-        scaleY: () => utils.random(0.35, 1, 2),
-        duration: () => utils.random(350, 700),
-        ease: "inOutSine",
-        loop: true,
-        alternate: true,
-        delay: stagger(40),
-      });
-
-      // "…in తెలుగు" → "…in हिन्दी" → …
-      const swap = root.current!.querySelector<HTMLElement>(".lp-swap");
-      let i = 0;
-      timer = setInterval(() => {
-        if (!swap) return;
-        animate(swap, {
-          y: [0, -14],
-          opacity: [1, 0],
-          duration: 260,
-          ease: "inQuad",
-          onComplete: () => {
-            i = (i + 1) % SWAP.length;
-            swap.textContent = SWAP[i];
-            animate(swap, { y: [14, 0], opacity: [0, 1], duration: 380, ease: "outBack(1.6)" });
-          },
-        });
-      }, 2200);
-    });
-    return () => {
-      if (timer) clearInterval(timer);
-      scope.revert();
-    };
-  }, []);
-
+function Phone() {
   return (
-    <section className="lp-hero" ref={root}>
-      <div className="lp-blob lp-blob-1" aria-hidden />
-      <div className="lp-blob lp-blob-2" aria-hidden />
-      <div className="lp-blob lp-blob-3" aria-hidden />
-      <div className="lp-grain" aria-hidden />
-
-      <div className="lp-hero-copy">
-        <span className="lp-badge lp-hero-badge">
-          <span className="lp-dot" /> Daily WhatsApp check-ins for parents living alone
-        </span>
-        <h1 className="lp-hero-title">
-          <span className="lp-hero-line">Your parents, cared for every single day</span>
-          <span className="lp-swap-wrap">
-            in <span className="lp-swap">{SWAP[0]}</span>
-          </span>
-        </h1>
-        <p className="lp-lead lp-hero-fade">
-          Every morning ParentVox sends your mum or dad a warm voice note on WhatsApp, in their own language. It reminds
-          them about every medicine at the right time, listens to their replies, and tells you the moment something feels
-          wrong, wherever in the world you are.
-        </p>
-        <div className="lp-cta-row lp-hero-fade">
-          <a href={appHref("/signup")} className="btn btn-primary lp-btn-lg">
-            Start free for 2 weeks <ArrowRight size={18} />
-          </a>
-          <a href="#how" className="btn btn-soft lp-btn-lg">
-            <PlayCircle size={18} /> See how it works
-          </a>
-        </div>
-        <ul className="lp-trust lp-hero-fade">
-          <li><Smartphone size={16} /> Nothing to install for your parent</li>
-          <li><Globe2 size={16} /> 11 Indian languages</li>
-          <li><Clock3 size={16} /> Works across time zones</li>
-        </ul>
-      </div>
-
-      <div className="lp-hero-visual">
-        <div className="lp-phone">
-          <div className="lp-phone-screen">
-            <div className="lp-phone-head">
-              <span className="lp-avatar">P</span>
-              <div>
-                <strong>ParentVox</strong>
-                <small>Amma&apos;s daily companion</small>
-              </div>
-            </div>
-            <div className="lp-chat">
-              {CHAT.map((m, i) => (
-                <div key={i} className={`lp-msg ${m.who === "parent" ? "lp-out" : "lp-in"}`}>
-                  {m.kind === "voice" && (
-                    <div className="lp-voice">
-                      <span className="lp-play">▶</span>
-                      <span className="lp-wave">
-                        {WAVE.map((h, j) => (
-                          <span key={j} style={{ height: h }} />
-                        ))}
-                      </span>
-                    </div>
-                  )}
-                  <p className="lp-msg-text">{m.text}</p>
-                  <p className="lp-msg-en">{m.en}</p>
-                  {m.kind === "meds" && (
-                    <div className="lp-msg-btns">
-                      <span className="lp-med-taken">✅ వేసుకున్నాను</span>
-                      <span>❌ ఇంకా లేదు</span>
-                    </div>
-                  )}
-                  <span className="lp-msg-time">{m.time}</span>
-                </div>
-              ))}
+    <div className="w-[290px] sm:w-[330px]">
+      <div className="rounded-[2.8rem] bg-forest p-2.5 shadow-[0_50px_100px_-30px_rgba(15,42,28,0.55)] ring-1 ring-black/10">
+        <div className="overflow-hidden rounded-[2.3rem] bg-[#efe9dd]">
+          <div className="flex items-center gap-3 bg-primary px-4 pb-3 pt-6 text-white">
+            <span className="grid size-9 place-items-center rounded-full bg-brand text-sm font-bold">P</span>
+            <div className="leading-tight">
+              <p className="text-sm font-semibold">ParentVox</p>
+              <p className="text-[11px] text-white/70">Amma&apos;s daily companion</p>
             </div>
           </div>
-        </div>
-
-        <div className="lp-float lp-float-1">
-          <span className="lp-float-ic lp-ok"><Check size={15} /></span>
-          <div><strong>Dolo 650 taken</strong><small>2:02 PM · Hyderabad</small></div>
-        </div>
-        <div className="lp-float lp-float-2">
-          <span className="lp-float-ic">📋</span>
-          <div><strong>Daily summary sent to Rahul</strong><small>7:00 PM · New York</small></div>
-        </div>
-        <div className="lp-float lp-float-3">
-          <span className="lp-float-ic">🩺</span>
-          <div><strong>Knee pain noted</strong><small>Asked again tomorrow</small></div>
+          <div className="space-y-2.5 px-3 py-4 text-[13px]">
+            {CHAT.map((m, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 14, scale: 0.92 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 1.3 + i * 0.7, duration: 0.5, ease: EASE }}
+                className={cn(
+                  "max-w-[86%] rounded-2xl px-3 py-2 shadow-sm",
+                  m.who === "parent" ? "ml-auto origin-bottom-right rounded-tr-sm bg-wa" : "origin-bottom-left rounded-tl-sm bg-white",
+                )}
+              >
+                {m.voice && (
+                  <div className="mb-1 flex items-center gap-2 text-primary">
+                    <span className="grid size-6 place-items-center rounded-full bg-primary text-white">
+                      <Play className="size-3 fill-current" />
+                    </span>
+                    <Wave bars={WAVE} className="h-5" />
+                  </div>
+                )}
+                <p className="leading-snug text-foreground">{m.text}</p>
+                <p className="mt-0.5 text-[11px] italic text-muted-foreground">{m.en}</p>
+                <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
+                  {m.time} {m.who === "parent" && <CheckCheck className="size-3 text-sky-500" />}
+                </p>
+              </motion.div>
+            ))}
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ delay: 3.4, duration: 0.5, ease: EASE }}
+              className="max-w-[86%] origin-bottom-left rounded-2xl rounded-tl-sm bg-white px-3 py-2 shadow-sm"
+            >
+              <p className="leading-snug">💊 మందు సమయం: Dolo 650 (1 tablet)</p>
+              <p className="mt-0.5 text-[11px] italic text-muted-foreground">Time for your medicine: Dolo 650</p>
+              <div className="mt-2 grid grid-cols-2 gap-1.5 text-center text-[12px] font-medium">
+                <motion.span
+                  initial={{ backgroundColor: "#ffffff", color: "#123524" }}
+                  animate={{ backgroundColor: "#123524", color: "#ffffff" }}
+                  transition={{ delay: 4.3, duration: 0.4 }}
+                  className="rounded-lg border border-border py-1.5"
+                >
+                  ✅ వేసుకున్నాను
+                </motion.span>
+                <span className="rounded-lg border border-border py-1.5 text-primary">❌ ఇంకా లేదు</span>
+              </div>
+              <p className="mt-1 text-right text-[10px] text-muted-foreground">2:00 PM</p>
+            </motion.div>
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Update chips around the phone. They drift apart (parallax) as you scroll. */
+const CHIPS = [
+  { icon: "✅", title: "Dolo 650 taken", sub: "2:02 PM · Hyderabad", cls: "left-[-250px] top-[12%]", dx: -80, dy: -60 },
+  { icon: "📋", title: "Daily summary sent to Rahul", sub: "7:00 PM · New York", cls: "right-[-290px] top-[30%]", dx: 90, dy: -100 },
+  { icon: "🩺", title: "Knee pain noted", sub: "Asked again tomorrow", cls: "left-[-230px] top-[58%]", dx: -100, dy: 20 },
+  { icon: "🌅", title: "Good morning, in Telugu", sub: "Voice note · 9:00 AM", cls: "right-[-250px] top-[70%]", dx: 80, dy: 40 },
+];
+
+function Chip({ c, p, i }: { c: (typeof CHIPS)[number]; p: MotionValue<number>; i: number }) {
+  const x = useTransform(p, [0, 1], [0, c.dx]);
+  const y = useTransform(p, [0, 1], [0, c.dy]);
+  return (
+    <motion.div style={{ x, y }} className={cn("absolute hidden lg:block", c.cls)}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.8, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ delay: 1.6 + i * 0.25, duration: 0.7, ease: EASE }}
+        className="flex items-center gap-3 whitespace-nowrap rounded-2xl border border-border/70 bg-white/90 px-4 py-3 shadow-xl shadow-black/5 backdrop-blur"
+      >
+        <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-base">{c.icon}</span>
+        <div className="leading-tight">
+          <p className="text-sm font-semibold">{c.title}</p>
+          <p className="text-xs text-muted-foreground">{c.sub}</p>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+export function Hero() {
+  const stage = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  // The phone starts tilted back and straightens up / zooms in as it scrolls to the middle of the screen.
+  const { scrollYProgress: p } = useScroll({ target: stage, offset: ["start end", "center center"] });
+  const rotateX = useTransform(p, [0, 1], [reduce ? 0 : 28, 0]);
+  const scale = useTransform(p, [0, 1], [reduce ? 1 : 0.86, 1]);
+
+  return (
+    <section className="relative overflow-hidden pb-24 pt-32 sm:pt-40">
+      {/* soft light and a faint grid */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden>
+        <div className="pv-aurora absolute left-1/2 top-[-10%] size-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(58,138,63,0.18),transparent_60%)]" />
+        <div className="pv-aurora absolute right-[-10%] top-[40%] size-[600px] rounded-full bg-[radial-gradient(circle,rgba(232,163,61,0.14),transparent_60%)] [animation-delay:-7s]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(18,53,36,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(18,53,36,0.05)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)]" />
+      </div>
+
+      <Container className="relative text-center">
+        <motion.span
+          initial={{ opacity: 0, y: 16, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.7, ease: EASE }}
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-white/80 px-4 py-1.5 text-[13px] font-medium shadow-sm backdrop-blur"
+        >
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-70" />
+            <span className="relative inline-flex size-2 rounded-full bg-brand" />
+          </span>
+          Daily WhatsApp check-ins for parents living alone
+        </motion.span>
+
+        <h1 className="mx-auto mt-7 max-w-5xl text-[46px] font-bold leading-[0.98] tracking-[-0.035em] sm:text-7xl lg:text-[92px]">
+          {WORDS.map((w, i) => (
+            <span key={i} className="-mb-[0.12em] inline-block overflow-hidden pb-[0.18em] align-bottom">
+              <motion.span
+                className={cn("inline-block", i >= 4 && "-mb-[0.15em] bg-gradient-to-r from-brand via-[#5aa65c] to-saffron bg-clip-text pb-[0.15em] text-transparent")}
+                initial={{ y: "115%", rotate: 4 }}
+                animate={{ y: 0, rotate: 0 }}
+                transition={{ duration: 1, ease: EASE, delay: 0.15 + i * 0.07 }}
+              >
+                {w}
+              </motion.span>
+              {i < WORDS.length - 1 && " "}
+            </span>
+          ))}
+        </h1>
+
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, delay: 0.7, ease: EASE }}
+          className="mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl"
+        >
+          A warm voice note every morning on WhatsApp, in their own language. Medicine reminders at the right time. And an
+          alert to you the moment something feels wrong, wherever in the world you are.
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, delay: 0.85, ease: EASE }}
+          className="mt-9 flex flex-col justify-center gap-3 sm:flex-row"
+        >
+          <Button asChild size="lg" className="group h-13 rounded-full px-8 text-base shadow-xl shadow-primary/25">
+            <a href={appHref("/signup")}>
+              Start free for 2 weeks <ArrowRight className="transition-transform group-hover:translate-x-1" />
+            </a>
+          </Button>
+          <Button asChild size="lg" variant="outline" className="h-13 rounded-full bg-white/80 px-8 text-base">
+            <a href="#how">See how it works</a>
+          </Button>
+        </motion.div>
+
+        <motion.ul
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.9, delay: 1.1 }}
+          className="mt-8 flex flex-wrap justify-center gap-x-7 gap-y-2 text-sm text-muted-foreground"
+        >
+          <li className="flex items-center gap-2"><Smartphone className="size-4 text-brand" /> Nothing to install for your parent</li>
+          <li className="flex items-center gap-2"><Globe2 className="size-4 text-brand" /> 11 Indian languages</li>
+          <li className="flex items-center gap-2"><Clock3 className="size-4 text-brand" /> Works across time zones</li>
+        </motion.ul>
+
+        {/* The phone stage */}
+        <div ref={stage} className="relative mt-16 [perspective:1600px] sm:mt-20">
+          <motion.div
+            initial={{ opacity: 0, y: 100 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1.3, delay: 0.5, ease: EASE }}
+          >
+            <motion.div style={{ rotateX, scale, transformOrigin: "50% 100%" }} className="relative mx-auto w-fit text-left">
+              <div className="absolute -inset-x-20 bottom-0 -z-10 h-40 rounded-full bg-brand/25 blur-3xl" aria-hidden />
+              <Phone />
+              {CHIPS.map((c, i) => <Chip key={c.title} c={c} p={p} i={i} />)}
+            </motion.div>
+          </motion.div>
+        </div>
+      </Container>
     </section>
   );
 }
