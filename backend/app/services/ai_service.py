@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from app import prompt
 from app.config import settings
 from app.schemas import CareProfile, ReplyAnalysis
+from app.services import usage_service
 
 log = logging.getLogger(__name__)
 
@@ -75,6 +76,16 @@ class AIService:
             log.warning("Gemini %s unavailable, skipping it for %ds and trying fallback", model, COOLDOWN_SECONDS)
         raise AIError(f"All Gemini models unavailable: {last}") from last
 
+    def _generate(self, model: str, contents, config: types.GenerateContentConfig, purpose: str):
+        """One Gemini call; its tokens, time and cost are recorded (see usage_service)."""
+        started = time.perf_counter()
+        resp = self._client.models.generate_content(model=model, contents=contents, config=config)
+        try:
+            _record_usage(resp, model, purpose, int((time.perf_counter() - started) * 1000))
+        except Exception:
+            log.exception("Could not record AI usage")
+        return resp
+
     def _text_models(self) -> list[str]:
         return [settings.gemini_text_model, settings.gemini_fallback_text_model]
 
@@ -84,12 +95,12 @@ class AIService:
         level = settings.gemini_thinking_level.strip().upper()
         return types.ThinkingConfig(thinking_level=level) if level else None
 
-    def _generate_json(self, contents: list, schema: type[SchemaT], system: str | None = None) -> SchemaT:
+    def _generate_json(self, contents: list, schema: type[SchemaT], purpose: str, system: str | None = None) -> SchemaT:
         def call(model: str) -> SchemaT:
-            resp = self._client.models.generate_content(
-                model=model,
-                contents=contents,
-                config=types.GenerateContentConfig(
+            resp = self._generate(
+                model,
+                contents,
+                types.GenerateContentConfig(
                     system_instruction=system,
                     response_mime_type="application/json",
                     response_json_schema=gemini_schema(schema),  # Gemini must follow the exact shape
@@ -97,6 +108,7 @@ class AIService:
                     automatic_function_calling=NO_AFC,
                     temperature=0.4,
                 ),
+                purpose,
             )
             if not resp.text:
                 raise AIError("Empty response from Gemini")
@@ -104,15 +116,16 @@ class AIService:
 
         return self._with_fallback(self._text_models(), call)
 
-    def _generate_text(self, contents: list, system: str | None = None) -> str:
+    def _generate_text(self, contents: list, purpose: str, system: str | None = None) -> str:
         def call(model: str) -> str:
-            resp = self._client.models.generate_content(
-                model=model,
-                contents=contents,
-                config=types.GenerateContentConfig(
+            resp = self._generate(
+                model,
+                contents,
+                types.GenerateContentConfig(
                     system_instruction=system, thinking_config=self._thinking(),
                     automatic_function_calling=NO_AFC, temperature=0.7
                 ),
+                purpose,
             )
             if not resp.text:
                 raise AIError("Empty response from Gemini")
@@ -128,7 +141,7 @@ class AIService:
 
     def build_profile(self, form: dict) -> CareProfile:
         text = prompt.PROFILE_BUILDER_PROMPT.format(form_json=json.dumps(form, ensure_ascii=False, indent=2))
-        return self._generate_json([text], CareProfile)
+        return self._generate_json([text], CareProfile, "profile")
 
     def morning_greeting(self, profile: dict, memories: list[str], today: str) -> str:
         text = prompt.MORNING_GREETING_PROMPT.format(
@@ -138,7 +151,7 @@ class AIService:
             memories="\n".join(f"- {m}" for m in memories) or "- (none yet)",
             today=today,
         )
-        return self._generate_text([text], system=self._persona(profile["call_name"], profile["language"]))
+        return self._generate_text([text], "greeting", system=self._persona(profile["call_name"], profile["language"]))
 
     def understand_reply(
         self,
@@ -169,7 +182,7 @@ class AIService:
             data, mime = audio
             contents.append(types.Part.from_bytes(data=data, mime_type=mime))
         return self._generate_json(
-            contents, ReplyAnalysis, system=self._persona(profile["call_name"], profile["language"])
+            contents, ReplyAnalysis, "reply", system=self._persona(profile["call_name"], profile["language"])
         )
 
     def daily_summary(self, child_name: str, call_name: str, check: dict) -> str:
@@ -178,22 +191,22 @@ class AIService:
             call_name=call_name,
             check_json=json.dumps(check, ensure_ascii=False, default=str),
         )
-        return self._generate_text([text])
+        return self._generate_text([text], "summary")
 
     def translate(self, text: str, language: str) -> str:
         """Short fixed notices (e.g. "your son has seen your message") in the parent's language."""
         if language.lower() == "english":
             return text
-        return self._generate_text([f"Translate into simple, warm, spoken {language}. Return only the translation:\n{text}"])
+        return self._generate_text([f"Translate into simple, warm, spoken {language}. Return only the translation:\n{text}"], "translate")
 
     def text_to_speech(self, text: str) -> bytes:
         """Returns raw PCM audio (16-bit, 24 kHz, mono)."""
 
         def call(model: str) -> bytes:
-            resp = self._client.models.generate_content(
-                model=model,
-                contents=text,
-                config=types.GenerateContentConfig(
+            resp = self._generate(
+                model,
+                text,
+                types.GenerateContentConfig(
                     automatic_function_calling=NO_AFC,
                     response_modalities=["AUDIO"],
                     speech_config=types.SpeechConfig(
@@ -202,6 +215,7 @@ class AIService:
                         )
                     ),
                 ),
+                "voice",
             )
             try:
                 return resp.candidates[0].content.parts[0].inline_data.data
@@ -209,6 +223,34 @@ class AIService:
                 raise AIError("No audio returned by TTS model") from exc
 
         return self._with_fallback([settings.gemini_tts_model, settings.gemini_fallback_tts_model], call)
+
+
+def _record_usage(resp, model: str, purpose: str, duration_ms: int) -> None:
+    """Token counts from Gemini's usage_metadata. Voice notes from parents are billed as audio input."""
+    meta = resp.usage_metadata
+    prompt_tokens = (meta.prompt_token_count or 0) if meta else 0
+    audio_in = sum(
+        d.token_count or 0
+        for d in ((meta.prompt_tokens_details or []) if meta else [])
+        if d.modality == types.MediaModality.AUDIO
+    )
+    thinking = (meta.thoughts_token_count or 0) if meta else 0
+    answer = (meta.candidates_token_count or 0) if meta else 0
+    if purpose == "voice" and not answer:  # not always reported for TTS: audio is 25 tokens per second
+        try:
+            pcm = resp.candidates[0].content.parts[0].inline_data.data
+            answer = round(len(pcm) / (2 * 24000) * 25)  # 16-bit mono at 24 kHz
+        except (AttributeError, IndexError, TypeError):
+            pass
+    usage_service.record(
+        purpose=purpose,
+        model=(resp.model_version or model).removeprefix("models/"),
+        text_in=max(prompt_tokens - audio_in, 0),
+        audio_in=audio_in,
+        out=answer + thinking,
+        thinking=thinking,
+        duration_ms=duration_ms,
+    )
 
 
 ai = AIService()

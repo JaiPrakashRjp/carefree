@@ -15,7 +15,7 @@ from app.dao import (
 from app.db import get_session
 from app.models import DailyCheck, Message, Parent
 from app.schemas import ReplyAnalysis
-from app.services import alert_service, checkin_service, profile_service
+from app.services import alert_service, checkin_service, profile_service, usage_service
 from app.services import conversation_service as convo
 from app.services.conversation_service import Party
 from app.services.ai_service import ai
@@ -69,7 +69,8 @@ def handle_incoming(msg: dict) -> None:
                 return  # duplicate delivery
             parent = ParentDAO(session).get_by_whatsapp(phone)
             if parent:
-                _handle_parent(session, parent, msg)
+                with usage_service.track(parent.family_id, parent.id):
+                    _handle_parent(session, parent, msg)
                 return
             if _handle_contact_or_child(session, phone, msg):
                 return

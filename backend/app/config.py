@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     gemini_live_model: str = "gemini-3.8-live"
     gemini_tts_voice: str = "Kore"
     gemini_thinking_level: str = "low"  # low | high | "" (model default)
+    usd_to_inr: float = 88.0  # only for showing AI costs in rupees (prices per model are in app/pricing.py)
 
     # WhatsApp Cloud API
     whatsapp_token: str = ""

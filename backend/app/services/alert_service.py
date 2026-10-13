@@ -15,6 +15,7 @@ from app.config import settings
 from app.dao import AlertDAO, ContactDAO
 from app.models import FOUNDER_STEP, Alert, Parent
 from app.services import conversation_service as convo
+from app.services import usage_service
 from app.services.conversation_service import Party
 from app.services.monitoring_service import notify_admin
 from app.services.whatsapp_service import whatsapp
@@ -127,11 +128,12 @@ def _tell_parent_handled(session: Session, parent: Parent, handler: str) -> None
     from app.services.ai_service import ai  # local import keeps alert_service light for the scheduler
 
     text = prompt.PARENT_HANDLED_TEXT.format(call_name=parent.call_name, handler=handler.strip())
-    try:
-        text = ai.translate(text, parent.language)
-    except Exception:
-        log.warning("Could not translate handled notice; sending in English")
-    convo.try_send_text(session, convo.parent_party(parent), text)
+    with usage_service.track(parent.family_id, parent.id):
+        try:
+            text = ai.translate(text, parent.language)
+        except Exception:
+            log.warning("Could not translate handled notice; sending in English")
+        convo.try_send_text(session, convo.parent_party(parent), text, from_ai=True)
 
 
 def acknowledge_from(

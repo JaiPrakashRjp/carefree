@@ -702,3 +702,61 @@
   .convo-cal { position: static; }
   .cal { max-width: 420px; margin: 0 auto; width: 100%; }
 }
+
+/* ── AI usage: under each message, conversation total, and the AI usage page ── */
+.ai-cost { margin-top: 8px; padding-top: 6px; border-top: 1px dashed rgba(38, 46, 41, 0.15); display: flex; flex-direction: column; gap: 3px; }
+.ai-row { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ai-row small { color: var(--muted); }
+.ai-what { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--forest-900); margin-right: auto; }
+.ai-what code, .usage-model { white-space: nowrap; font-size: 11px; background: rgba(38, 46, 41, 0.06); padding: 1px 6px; border-radius: 6px; font-weight: 500; }
+.ai-money { font-weight: 700; color: var(--forest-900); }
+.ai-total { border-top: 1px solid rgba(38, 46, 41, 0.08); padding-top: 3px; }
+.ai-summary { max-width: 1100px; margin: 0 auto 12px; display: flex; gap: 10px; align-items: center; background: var(--card); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow-card); font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ai-summary svg { color: var(--sage-600); flex: none; }
+
+.usage { display: flex; flex-direction: column; gap: 18px; max-width: 1280px; margin: 0 auto; }
+.usage-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.usage-rate { margin-left: auto; font-size: 13px; color: var(--muted); }
+.usage-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.usage-stat { display: flex; flex-direction: column; padding: 18px 20px; font-variant-numeric: tabular-nums; }
+.usage-stat .stat-value { font-size: 24px; }
+.usage-stat-main { background: var(--forest-900); color: #fff; }
+.usage-stat-main .stat-label, .usage-stat-main .usage-inr { color: rgba(255, 255, 255, 0.72); }
+.usage-inr { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.usage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.usage-h { margin: 0; padding: 16px 18px 4px; font-size: 15px; }
+.usage-empty { padding: 8px 18px 18px; color: var(--muted); font-size: 14px; margin: 0; }
+.usage-table { font-variant-numeric: tabular-nums; }
+.usage-table th, .usage-table td { padding: 10px 14px; }
+.usage-table td small { color: var(--muted); }
+.usage-table tr.click { cursor: pointer; }
+.usage-table tr.click:hover td { background: var(--sage-50); }
+.usage-table tr.on td { background: var(--sage-100); }
+.usage-cost { position: relative; min-width: 150px; }
+.usage-spark { position: absolute; left: 14px; bottom: 6px; height: 3px; max-width: calc(100% - 28px); border-radius: 3px; background: var(--sage-500); opacity: 0.55; }
+.usage-cost-plain small, .usage-perday { white-space: nowrap; }
+.usage-perday { display: block; font-size: 11px; }
+.usage-sub { display: block; font-size: 11px; }
+.usage-calls-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 18px 0 0; }
+.usage-hint { font-size: 12.5px; color: var(--muted); padding-top: 12px; }
+.chip-x { margin-top: 12px; display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; background: var(--sage-100); color: var(--forest-900); font-weight: 600; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; }
+.usage-msg { max-width: 320px; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.muted-cell { color: var(--muted); }
+.nowrap { white-space: nowrap; }
+.usage-more { margin: 12px 18px 18px; width: calc(100% - 36px); }
+.usage-note { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+@media (max-width: 1100px) {
+  .usage-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .usage-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .usage-stats { grid-template-columns: 1fr 1fr; }
+  .usage-stat-main { grid-column: 1 / -1; }
+  .usage-rate { margin-left: 0; }
+  .usage-bar .seg { max-width: 100%; overflow-x: auto; }
+  .usage-bar .seg button { white-space: nowrap; }
+  .usage-table th, .usage-table td { white-space: nowrap; }
+  .usage-msg { min-width: 220px; white-space: normal !important; }
+  .ai-what { margin-right: 0; width: 100%; }
+}

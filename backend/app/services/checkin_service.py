@@ -13,7 +13,7 @@ from app.config import settings
 from app.dao import DailyCheckDAO, MedicineDAO, MedicineDoseDAO, MemoryDAO, ParentDAO
 from app.db import get_session
 from app.models import Medicine, MedicineDose, Parent
-from app.services import alert_service, profile_service
+from app.services import alert_service, profile_service, usage_service
 from app.services import conversation_service as convo
 from app.services.ai_service import ai
 from app.services.monitoring_service import notify_admin
@@ -41,12 +41,13 @@ def send_greeting(session: Session, parent: Parent) -> None:
     """AI voice note greeting. Only call inside the 24h window."""
     profile = profile_service.get_profile(session, parent)
     memories = [m.fact for m in MemoryDAO(session).recent(parent.id)]
-    try:
-        text = ai.morning_greeting(profile, memories, parent_today(parent).isoformat())
-    except Exception:
-        log.exception("Greeting generation failed; using simple greeting")
-        text = f"Namaste {parent.call_name} 🙏 Good morning! How did you sleep? How are you feeling today?"
-    convo.send_spoken(session, convo.parent_party(parent), text)
+    with usage_service.track(parent.family_id, parent.id):
+        try:
+            text = ai.morning_greeting(profile, memories, parent_today(parent).isoformat())
+        except Exception:
+            log.exception("Greeting generation failed; using simple greeting")
+            text = f"Namaste {parent.call_name} 🙏 Good morning! How did you sleep? How are you feeling today?"
+        convo.send_spoken(session, convo.parent_party(parent), text)
 
 
 def send_checkin(session: Session, parent: Parent) -> None:

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ClipboardList, Loader2, LogOut, MessagesSquare, RefreshCw, Send, Shield, UserCog, Users } from "lucide-react";
+import { Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, RefreshCw, Send, Shield, UserCog, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
@@ -22,11 +22,13 @@ import { ConversationView } from "./ConversationView";
 import { dayLabel } from "@/lib/days";
 import { FamilyDetails } from "./FamilyDetails";
 import { TeamPanel } from "./TeamPanel";
+import { UsagePanel } from "./UsagePanel";
+import { inr, tokens, usd } from "@/lib/money";
 
 const STATUS_PILL = { active: "pill-green", awaiting_consent: "pill-orange", stopped: "pill-sage" } as const;
 const STATUS_TEXT = { active: "Active", awaiting_consent: "Awaiting consent", stopped: "Stopped" } as const;
 
-type Tab = "conversations" | "team" | "account";
+type Tab = "conversations" | "usage" | "team" | "account";
 type Selection = { type: "parent"; id: string } | { type: "family"; id: string };
 
 export function AdminConsole() {
@@ -152,9 +154,14 @@ export function AdminConsole() {
 
   const tabs: { id: Tab; label: string; icon: typeof Users; show: boolean }[] = [
     { id: "conversations", label: "Conversations", icon: MessagesSquare, show: true },
+    { id: "usage", label: "AI usage", icon: Coins, show: true },
     { id: "team", label: "Team", icon: Shield, show: me.role === "super_admin" },
     { id: "account", label: "My account", icon: UserCog, show: true },
   ];
+
+  // AI tokens and cost of the messages on screen (each AI-made message carries its Gemini calls).
+  const aiCalls = convo?.messages.flatMap((m) => m.ai_calls ?? []) ?? [];
+  const aiSum = (f: (c: (typeof aiCalls)[number]) => number) => aiCalls.reduce((s, c) => s + f(c), 0);
 
   const title = convo
     ? convo.parent
@@ -292,12 +299,36 @@ export function AdminConsole() {
                   onAuthError={onAuthError}
                 />
               )}
+              {view === "conversation" && aiCalls.length > 0 && (
+                <div className="ai-summary">
+                  <Bot size={16} />
+                  <span>
+                    <strong>AI {day ? `on ${dayLabel(day)}` : "in these messages"}:</strong> {aiCalls.length} calls · In{" "}
+                    {tokens(aiSum((c) => c.text_in_tokens + c.audio_in_tokens))} · Out {tokens(aiSum((c) => c.out_tokens))} ·{" "}
+                    <strong>{usd(aiSum((c) => c.cost_usd))}</strong> ({inr(aiSum((c) => c.cost_inr))})
+                  </span>
+                </div>
+              )}
               {view === "conversation" && convo && <ConversationView messages={convo.messages} />}
               {view === "conversation" && convo?.has_more && (
                 <button className="add-btn" onClick={loadOlder} style={{ marginTop: 16, width: "100%" }}>
                   Load older messages
                 </button>
               )}
+            </div>
+          </>
+        )}
+
+        {tab === "usage" && (
+          <>
+            <header className="wizard-head">
+              <div>
+                <h1>AI usage</h1>
+                <p>What Gemini costs: tokens in and out, time and money, per day, per family and parent, per model and per message.</p>
+              </div>
+            </header>
+            <div className="wizard-body">
+              <UsagePanel onAuthError={onAuthError} />
             </div>
           </>
         )}

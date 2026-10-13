@@ -103,7 +103,10 @@ def parent_conversation(
 ) -> ConversationOut:
     with get_session() as session:
         _own_parent(session, family_id, parent_id)
-    return admin_routes.parent_conversation(parent_id, before=before, day=day, limit=limit)
+    out = admin_routes.parent_conversation(parent_id, before=before, day=day, limit=limit)
+    for m in out.messages:
+        m.ai_calls = []  # AI cost is for the ParentVox team only
+    return out
 
 
 @router.get("/parents/{parent_id}/conversation/days", response_model=list[ConversationDay])

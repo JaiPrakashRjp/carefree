@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app import logging_setup
 from app.config import settings
-from app.routes import admin_router, auth_router, details_router, family_router, health_router, legal_router, signup_router, user_router, webhook_router
+from app.routes import admin_router, auth_router, details_router, family_router, health_router, legal_router, signup_router, usage_router, user_router, webhook_router
 from app.services import scheduler
 
 logging_setup.setup()
@@ -101,5 +101,6 @@ app.include_router(webhook_router)
 app.include_router(auth_router)
 app.include_router(user_router)
 app.include_router(admin_router)
+app.include_router(usage_router)
 app.include_router(details_router)
 app.include_router(family_router)

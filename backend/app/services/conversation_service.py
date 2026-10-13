@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.dao import MessageDAO
 from app.models import Contact, Message, Parent
+from app.services import usage_service
 from app.services.voice_service import send_spoken as _send_spoken
 from app.services.whatsapp_service import whatsapp
 from app.utils import now_utc
@@ -82,24 +83,29 @@ def record_inbound(session: Session, party: Party, kind: str, content: str | Non
     return _record(session, party, direction="inbound", kind=kind, content=content, status="received", wa_id=wa_id)
 
 
-def _send(session: Session, party: Party, kind: str, content: str, send_fn) -> str:
-    """Runs send_fn(); records the message as sent or failed. Re-raises failures for the caller."""
+def _send(session: Session, party: Party, kind: str, content: str, send_fn, from_ai: bool = False) -> str:
+    """Runs send_fn(); records the message as sent or failed. Re-raises failures for the caller.
+    from_ai: the message was written by Gemini, so the AI calls that made it are linked to it (tokens and cost)."""
     try:
         result = send_fn()
     except Exception as exc:
         log.warning("WhatsApp send of %s to %s failed: %s", kind, party.phone, exc)
-        _record(session, party, direction="outbound", kind=kind, content=content, status="failed")
+        message = _record(session, party, direction="outbound", kind=kind, content=content, status="failed")
+        if from_ai:
+            usage_service.attach(message.id)
         raise
     wa_id, kind = result if isinstance(result, tuple) else (result, kind)
-    _record(session, party, direction="outbound", kind=kind, content=content, status="sent", wa_id=wa_id)
+    message = _record(session, party, direction="outbound", kind=kind, content=content, status="sent", wa_id=wa_id)
+    if from_ai:
+        usage_service.attach(message.id)
     return wa_id
 
 
 # ── sending ────────────────────────────────────────────────────
 
 
-def send_text(session: Session, party: Party, body: str) -> str:
-    return _send(session, party, "text", body, lambda: whatsapp.send_text(party.phone, body))
+def send_text(session: Session, party: Party, body: str, from_ai: bool = False) -> str:
+    return _send(session, party, "text", body, lambda: whatsapp.send_text(party.phone, body), from_ai)
 
 
 def send_buttons(session: Session, party: Party, body: str, buttons: list[tuple[str, str]]) -> str:
@@ -108,23 +114,25 @@ def send_buttons(session: Session, party: Party, body: str, buttons: list[tuple[
 
 
 def send_template(session: Session, party: Party, name: str, params: list[str],
-                  button_payloads: list[str] | None = None) -> str:
+                  button_payloads: list[str] | None = None, from_ai: bool = False) -> str:
     content = f"[{name}] " + " | ".join(params)
     return _send(
         session, party, "template", content,
         lambda: whatsapp.send_template(party.phone, name, params, button_payloads=button_payloads),
+        from_ai,
     )
 
 
 def send_spoken(session: Session, party: Party, text: str) -> str:
-    """Voice note with automatic text fallback; recorded as 'voice' or 'text' accordingly."""
-    return _send(session, party, "voice", text, lambda: _send_spoken(party.phone, text))
+    """Voice note with automatic text fallback; recorded as 'voice' or 'text' accordingly.
+    Always AI-made: the text (reply / greeting) and the voice both come from Gemini."""
+    return _send(session, party, "voice", text, lambda: _send_spoken(party.phone, text), from_ai=True)
 
 
-def try_send_text(session: Session, party: Party, body: str) -> bool:
+def try_send_text(session: Session, party: Party, body: str, from_ai: bool = False) -> bool:
     """For non-critical notices: failure is recorded and logged, never raised."""
     try:
-        send_text(session, party, body)
+        send_text(session, party, body, from_ai)
         return True
     except Exception:
         log.warning("Could not message %s %s (outside 24h window?)", party.role, party.phone)

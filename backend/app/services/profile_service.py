@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.dao import MedicineDAO, ProfileDAO
 from app.models import Family, Medicine, Parent
 from app.schemas import CareProfile
+from app.services import usage_service
 from app.services.ai_service import ai
 
 log = logging.getLogger(__name__)
@@ -60,7 +61,8 @@ def fallback_profile(family: Family, parent: Parent, medicines: list[Medicine]) 
 def build_and_save(session: Session, family: Family, parent: Parent) -> dict:
     medicines = MedicineDAO(session).list_for_parent(parent.id)
     try:
-        profile = ai.build_profile(form_snapshot(family, parent, medicines))
+        with usage_service.track(family.id, parent.id):
+            profile = ai.build_profile(form_snapshot(family, parent, medicines))
     except Exception:
         log.exception("AI profile build failed for parent %s; using fallback", parent.id)
         profile = fallback_profile(family, parent, medicines)

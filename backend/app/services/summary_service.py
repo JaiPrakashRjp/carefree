@@ -8,6 +8,7 @@ from app.dao import DailyCheckDAO, FamilyDAO, MedicineDoseDAO
 from app.db import get_session
 from app.models import DailyCheck, Family, MedicineDose, Parent
 from app.services import conversation_service as convo
+from app.services import usage_service
 from app.services.ai_service import ai
 from app.services.monitoring_service import notify_admin
 from app.utils import local_now, parent_now, parse_hhmm
@@ -81,13 +82,16 @@ def run_due_summaries() -> None:
                 continue
             for parent in active:
                 day = summary_day(parent)
-                summary = build_summary(family, parent, checks.find(parent.id, day), doses.for_day(parent.id, day))
                 child = convo.child_party(parent)
                 try:
-                    if convo.window_open(session, child):
-                        convo.send_text(session, child, f"📋 {parent.call_name}'s update today\n\n{summary}")
-                    else:
-                        convo.send_template(session, child, settings.wa_template_summary, [parent.call_name, summary])
+                    with usage_service.track(family.id, parent.id):
+                        summary = build_summary(family, parent, checks.find(parent.id, day), doses.for_day(parent.id, day))
+                        if convo.window_open(session, child):
+                            convo.send_text(session, child, f"📋 {parent.call_name}'s update today\n\n{summary}", from_ai=True)
+                        else:
+                            convo.send_template(
+                                session, child, settings.wa_template_summary, [parent.call_name, summary], from_ai=True
+                            )
                 except Exception as exc:
                     log.exception("Summary send failed")
                     notify_admin(f"Daily summary to {family.child_name} ({family.whatsapp}) FAILED: {exc!r}")

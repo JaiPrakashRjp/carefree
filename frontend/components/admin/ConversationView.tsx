@@ -1,9 +1,10 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Mic } from "lucide-react";
-import type { MessageOut } from "@/lib/adminApi";
+import { AlertTriangle, Bot, Mic } from "lucide-react";
+import type { AICall, MessageOut } from "@/lib/adminApi";
 import { dayLabel, localDay } from "@/lib/days";
+import { inr, PURPOSE_LABEL, secs, tokens, usd } from "@/lib/money";
 
 const PARTY_LABEL = { parent: "Parent", child: "Child", contact: "Emergency contact" } as const;
 
@@ -15,6 +16,41 @@ const dayKey = (iso: string) => localDay(iso);
 function label(m: MessageOut): string {
   if (m.direction === "outbound") return `ParentVox → ${PARTY_LABEL[m.party]}`;
   return `${PARTY_LABEL[m.party]}${m.phone ? ` · ${m.phone}` : ""}`;
+}
+
+/** Under an AI-made message: each Gemini call (model, input / output tokens, time, cost) and the total. */
+function AICost({ calls }: { calls: AICall[] }) {
+  const sum = (f: (c: AICall) => number) => calls.reduce((s, c) => s + f(c), 0);
+  return (
+    <div className="ai-cost">
+      {calls.map((c, i) => (
+        <div key={i} className="ai-row">
+          <span className="ai-what">
+            <Bot size={12} /> {PURPOSE_LABEL[c.purpose] ?? c.purpose} · <code>{c.model}</code>
+          </span>
+          <span>
+            In {tokens(c.text_in_tokens + c.audio_in_tokens)}
+            {c.audio_in_tokens > 0 && <small> ({tokens(c.audio_in_tokens)} voice)</small>}
+          </span>
+          <span>
+            Out {tokens(c.out_tokens)}
+            {c.thinking_tokens > 0 && <small> ({tokens(c.thinking_tokens)} thinking)</small>}
+          </span>
+          <span>{secs(c.duration_ms)}</span>
+          <span className="ai-money">{usd(c.cost_usd)} · {inr(c.cost_inr)}</span>
+        </div>
+      ))}
+      {calls.length > 1 && (
+        <div className="ai-row ai-total">
+          <span className="ai-what">Total · {calls.length} AI calls</span>
+          <span>In {tokens(sum((c) => c.text_in_tokens + c.audio_in_tokens))}</span>
+          <span>Out {tokens(sum((c) => c.out_tokens))}</span>
+          <span>{secs(sum((c) => c.duration_ms))}</span>
+          <span className="ai-money">{usd(sum((c) => c.cost_usd))} · {inr(sum((c) => c.cost_inr))}</span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Chat timeline, newest first: what people sent on the left, what ParentVox sent on the right. */
@@ -63,6 +99,7 @@ export function ConversationView({ messages: oldestFirst }: { messages: MessageO
                     <AlertTriangle size={12} /> Not delivered
                   </div>
                 )}
+                {m.ai_calls && m.ai_calls.length > 0 && <AICost calls={m.ai_calls} />}
               </div>
             </motion.div>
           );

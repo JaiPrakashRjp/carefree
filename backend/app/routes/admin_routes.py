@@ -7,12 +7,14 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.dao import FamilyDAO, MessageDAO
+from app.dao import FamilyDAO, MessageDAO, UsageDAO
 from app.config import settings
 from app.db import get_session
-from app.models import Family, Parent
+from app.models import Family, Message, Parent
 from app.routes.deps import any_staff
+from app.routes.usage_routes import ai_call_out
 from app.schemas.conversation import ConversationDay, ConversationOut, FamilyOut, MessageOut, ParentBrief
 from app.services import signup_service
 
@@ -37,6 +39,15 @@ def _parent_brief(p: Parent) -> ParentBrief:
         id=p.id, name=p.name, call_name=p.call_name, whatsapp=p.whatsapp,
         language=p.language, status=state, last_inbound_at=p.last_inbound_at,
     )
+
+
+def _messages_out(session: Session, rows: list[Message]) -> list[MessageOut]:
+    """Messages with the Gemini calls that made them (model, tokens, time, cost)."""
+    calls = UsageDAO(session).for_messages([m.id for m in rows])
+    return [
+        MessageOut.model_validate(m).model_copy(update={"ai_calls": [ai_call_out(u) for u in calls.get(m.id, [])]})
+        for m in rows
+    ]
 
 
 def _family_out(f: Family) -> FamilyOut:
@@ -70,7 +81,7 @@ def family_conversation(
         return ConversationOut(
             family=_family_out(family),
             parent=None,
-            messages=[MessageOut.model_validate(m) for m in rows[-limit:]],
+            messages=_messages_out(session, rows[-limit:]),
             has_more=len(rows) > limit,
         )
 
@@ -92,7 +103,7 @@ def parent_conversation(
         return ConversationOut(
             family=_family_out(parent.family),
             parent=_parent_brief(parent),
-            messages=[MessageOut.model_validate(m) for m in rows[-limit:]],
+            messages=_messages_out(session, rows[-limit:]),
             has_more=len(rows) > limit,
         )
 

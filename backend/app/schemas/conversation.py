@@ -3,6 +3,8 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.usage import AICallOut
+
 
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -19,6 +21,7 @@ class MessageOut(BaseModel):
     status: str
     error: str | None = None
     created_at: datetime
+    ai_calls: list[AICallOut] = []  # Gemini calls that made this message (staff only)
 
 
 class ParentBrief(BaseModel):

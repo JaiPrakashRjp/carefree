@@ -8,6 +8,7 @@ from app.dao.memory_dao import MemoryDAO
 from app.dao.message_dao import MessageDAO
 from app.dao.parent_dao import ParentDAO
 from app.dao.profile_dao import ProfileDAO
+from app.dao.usage_dao import UsageDAO
 from app.dao.user_dao import UserDAO
 
 __all__ = [
@@ -21,5 +22,6 @@ __all__ = [
     "MessageDAO",
     "ParentDAO",
     "ProfileDAO",
+    "UsageDAO",
     "UserDAO",
 ]

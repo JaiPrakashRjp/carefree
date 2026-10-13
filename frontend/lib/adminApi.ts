@@ -33,7 +33,48 @@ export interface MessageOut {
   transcript: string | null;
   status: "received" | "sent" | "failed";
   created_at: string;
+  /** Gemini calls that made this message (team dashboard only). */
+  ai_calls?: AICall[];
 }
+
+// ── AI usage (tokens, time, cost) ────────────────────────────
+
+export interface AICall {
+  model: string;
+  purpose: string; // reply | greeting | summary | profile | translate | voice
+  text_in_tokens: number;
+  audio_in_tokens: number;
+  out_tokens: number;
+  thinking_tokens: number;
+  duration_ms: number;
+  cost_usd: number;
+  cost_inr: number;
+  created_at: string;
+}
+export interface UsageTotals { calls: number; in_tokens: number; out_tokens: number; cost_usd: number; cost_inr: number }
+export interface UsageDay extends UsageTotals { day: string }
+export interface UsageParent extends UsageTotals { parent_id: string | null; family_id: string | null; parent_name: string; family_name: string }
+export interface UsageGroup extends UsageTotals { key: string }
+export interface UsageReport {
+  start: string; end: string; usd_to_inr: number; totals: UsageTotals;
+  days: UsageDay[]; parents: UsageParent[]; models: UsageGroup[]; purposes: UsageGroup[];
+}
+export interface UsageCall extends AICall {
+  id: string; parent_id: string | null; family_id: string | null; parent_name: string | null; family_name: string | null;
+  message_id: string | null; message_text: string | null;
+}
+
+const usageQuery = (q: Record<string, string | number | undefined>) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
+  return p.toString();
+};
+
+export const fetchUsage = (start: string, end: string) =>
+  authFetch<UsageReport>(`/api/admin/usage?${usageQuery({ start, end })}`);
+
+export const fetchUsageCalls = (q: { start: string; end: string; parent_id?: string; offset?: number }) =>
+  authFetch<{ calls: UsageCall[]; has_more: boolean }>(`/api/admin/usage/calls?${usageQuery({ ...q, limit: 50 })}`);
 
 export interface ConversationOut {
   family: FamilyOut;

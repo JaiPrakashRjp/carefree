@@ -1,5 +1,6 @@
 """Import every model here so Alembic autogenerate sees all tables."""
 
+from app.models.ai_usage import AIUsage
 from app.models.alert import FOUNDER_STEP, Alert
 from app.models.contact import Contact
 from app.models.daily_check import DailyCheck
@@ -13,6 +14,7 @@ from app.models.profile import Profile
 from app.models.user import ROLES, User
 
 __all__ = [
+    "AIUsage",
     "Alert",
     "Contact",
     "DailyCheck",
