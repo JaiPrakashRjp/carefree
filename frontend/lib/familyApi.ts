@@ -1,6 +1,6 @@
 // Family dashboard (the son / daughter). Separate login from the ParentVox team portal.
 
-import type { ContactOut, ConversationOut, FamilyDetail, MedicineInput } from "./adminApi";
+import type { ContactOut, ConversationDay, ConversationOut, FamilyDetail, MedicineInput } from "./adminApi";
 import { errorMessage } from "./auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -80,8 +80,17 @@ export const saveMyMedicines = (parentId: string, meds: MedicineInput[]) =>
 export const saveMyContacts = (contacts: Pick<ContactOut, "name" | "phone" | "relation" | "near_parent">[]) =>
   call<FamilyDetail>("/api/family/contacts", { method: "PUT", body: JSON.stringify({ contacts }) });
 
-export const fetchMyParentConversation = (parentId: string) =>
-  call<ConversationOut>(`/api/family/parents/${parentId}/conversation?limit=60`);
+/** One page of messages, newest last. `day` (YYYY-MM-DD) shows only that day; `before` loads older ones. */
+export const fetchMyParentConversation = (parentId: string, opts: { day?: string; before?: string } = {}) => {
+  const q = new URLSearchParams({ limit: "60" });
+  if (opts.day) q.set("day", opts.day);
+  if (opts.before) q.set("before", opts.before);
+  return call<ConversationOut>(`/api/family/parents/${parentId}/conversation?${q}`);
+};
+
+/** Days that have messages, newest first (for the calendar). */
+export const fetchMyParentDays = (parentId: string) =>
+  call<ConversationDay[]>(`/api/family/parents/${parentId}/conversation/days`);
 
 export const changeFamilyPassword = (current_password: string, new_password: string) =>
   call<void>("/api/family/change-password", { method: "POST", body: JSON.stringify({ current_password, new_password }) });

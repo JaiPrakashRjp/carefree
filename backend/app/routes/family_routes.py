@@ -11,7 +11,7 @@ from app.models import Parent
 from app.routes import admin_routes, details_routes
 from app.routes.deps import current_family_id
 from app.schemas.auth import ChangePasswordRequest
-from app.schemas.conversation import ConversationOut
+from app.schemas.conversation import ConversationDay, ConversationOut
 from app.schemas.details import ContactsReplace, FamilyDetail, FamilyUpdate, MedicineEdit
 from app.schemas.family import FamilyLoginOut, FamilyLoginRequest, FamilyParentUpdate, FamilySelfUpdate
 from app.services import auth_service, signup_service
@@ -104,3 +104,13 @@ def parent_conversation(
     with get_session() as session:
         _own_parent(session, family_id, parent_id)
     return admin_routes.parent_conversation(parent_id, before=before, day=day, limit=limit)
+
+
+@router.get("/parents/{parent_id}/conversation/days", response_model=list[ConversationDay])
+def parent_conversation_days(
+    parent_id: uuid.UUID, family_id: uuid.UUID = Depends(current_family_id)
+) -> list[ConversationDay]:
+    """Days that have messages (newest first), for the calendar on the Messages tab."""
+    with get_session() as session:
+        _own_parent(session, family_id, parent_id)
+    return admin_routes.parent_conversation_days(parent_id)

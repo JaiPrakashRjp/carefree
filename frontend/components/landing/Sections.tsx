@@ -77,18 +77,18 @@ export function HowItWorks() {
   const scaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
-    <section id="how" className="scroll-mt-24 py-24 sm:py-32">
+    <section id="how" className="scroll-mt-24 py-16 sm:py-32">
       <Container>
         <SectionHeading
           eyebrow="How it works"
           title="Three steps. Nothing for your parent to install."
           sub="Everything happens on the WhatsApp your parent already uses."
         />
-        <div ref={ref} className="relative mx-auto mt-20 max-w-4xl">
+        <div ref={ref} className="relative mx-auto mt-12 max-w-4xl sm:mt-20">
           <div className="absolute bottom-0 left-6 top-0 w-px bg-border md:left-1/2" aria-hidden>
             <motion.div style={{ scaleY }} className="h-full w-full origin-top bg-gradient-to-b from-brand via-brand to-saffron" />
           </div>
-          <div className="space-y-16 md:space-y-24">
+          <div className="space-y-12 md:space-y-24">
             {STEPS.map(({ icon: Icon, title, text, chip }, i) => (
               <div key={title} className={cn("relative grid items-center gap-6 pl-16 md:grid-cols-2 md:gap-16 md:pl-0")}>
                 <motion.span
@@ -151,7 +151,7 @@ function FeatureCard({
   return (
     <article
       className={cn(
-        "flex h-[min(540px,72svh)] w-[86vw] shrink-0 flex-col rounded-[2rem] border p-7 sm:w-[500px] sm:p-9",
+        "flex w-[82vw] shrink-0 flex-col rounded-[1.75rem] border p-6 sm:h-[min(540px,72svh)] sm:w-[500px] sm:rounded-[2rem] sm:p-9",
         dark ? "border-transparent bg-primary text-white" : "border-border/80 bg-white",
       )}
     >
@@ -161,9 +161,9 @@ function FeatureCard({
         </span>
         <span className={cn("text-sm font-semibold tabular-nums", dark ? "text-white/40" : "text-muted-foreground/60")}>{n}</span>
       </div>
-      <h3 className="mt-6 text-2xl font-bold tracking-tight sm:text-[28px]">{title}</h3>
-      <p className={cn("mt-2 text-base leading-relaxed", dark ? "text-white/70" : "text-muted-foreground")}>{text}</p>
-      <div className="mt-auto pt-6">{children}</div>
+      <h3 className="mt-4 text-xl font-bold tracking-tight sm:mt-6 sm:text-[28px]">{title}</h3>
+      <p className={cn("mt-2 text-sm leading-relaxed sm:text-base", dark ? "text-white/70" : "text-muted-foreground")}>{text}</p>
+      <div className="mt-auto pt-4 sm:pt-6">{children}</div>
     </article>
   );
 }
@@ -201,7 +201,7 @@ export function Features() {
           </div>
         </Container>
 
-        <motion.div ref={track} style={{ x }} className="mt-10 flex w-max gap-5 px-4 sm:px-6 lg:px-[max(2rem,calc((100vw-72rem)/2+2rem))]">
+        <motion.div ref={track} style={{ x }} className="mt-6 flex sm:mt-10 w-max gap-5 px-4 sm:px-6 lg:px-[max(2rem,calc((100vw-72rem)/2+2rem))]">
           <FeatureCard icon={Mic} n="01" title="Voice notes in their own language" text="A warm good-morning voice note in Telugu, Hindi, Tamil and 8 more. Your parent simply replies by speaking.">
             <div className="space-y-2.5 rounded-2xl bg-[#efe9dd] p-4 text-sm">
               <div className="flex max-w-[92%] items-center gap-3 rounded-2xl rounded-tl-sm bg-white px-3 py-2 shadow-sm">
@@ -295,7 +295,7 @@ const STATS = [
   { value: 11, suffix: "", label: "Indian languages" },
   { value: 30, suffix: " min", label: "Until a missed medicine is reminded again" },
   { value: 10, suffix: " min", label: "Between each step of an urgent alert" },
-  { value: 112, suffix: "", label: "Always comes first in an emergency" },
+  { value: 4, suffix: " hrs", label: "No reply after the good morning? You're alerted" },
 ];
 
 const SAFETY = [
@@ -344,19 +344,20 @@ const SAFETY = [
   },
 ];
 
-function StackCard({ s, i, p }: { s: (typeof SAFETY)[number]; i: number; p: MotionValue<number> }) {
-  const scale = useTransform(p, [i / SAFETY.length, 1], [1, 1 - (SAFETY.length - 1 - i) * 0.05]);
+function StackCard({ s, i, p, stack }: { s: (typeof SAFETY)[number]; i: number; p: MotionValue<number>; stack: boolean }) {
+  const shrink = useTransform(p, [i / SAFETY.length, 1], [1, 1 - (SAFETY.length - 1 - i) * 0.05]);
+  const scale = stack ? shrink : 1;
   const Icon = s.icon;
   return (
-    <div className="sticky" style={{ top: `calc(110px + ${i * 28}px)` }}>
+    <div className={stack ? "sticky" : undefined} style={stack ? { top: `calc(110px + ${i * 28}px)` } : undefined}>
       <motion.article
         style={{ scale, transformOrigin: "50% 0%" }}
-        className={cn("grid gap-8 rounded-[2rem] p-8 shadow-2xl shadow-black/10 sm:p-12 md:grid-cols-[1.2fr_1fr] md:items-center", s.tone)}
+        className={cn("grid gap-6 rounded-[1.75rem] p-6 shadow-xl shadow-black/10 sm:gap-8 sm:rounded-[2rem] sm:p-12 md:grid-cols-[1.2fr_1fr] md:items-center", s.tone)}
       >
         <div>
           <Icon className="size-8 opacity-80" />
-          <h3 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">{s.title}</h3>
-          <p className="mt-4 text-base leading-relaxed opacity-75 sm:text-lg">{s.text}</p>
+          <h3 className="mt-4 text-2xl font-bold tracking-tight sm:mt-5 sm:text-4xl">{s.title}</h3>
+          <p className="mt-3 text-[15px] leading-relaxed opacity-75 sm:mt-4 sm:text-lg">{s.text}</p>
         </div>
         {s.visual}
       </motion.article>
@@ -364,25 +365,39 @@ function StackCard({ s, i, p }: { s: (typeof SAFETY)[number]; i: number; p: Moti
   );
 }
 
+/** Stacking cards need room: only on tablets and up (on phones a card is taller than the screen). */
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
+
 export function Safety() {
   const ref = useRef<HTMLDivElement>(null);
+  const wide = useWide();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   return (
-    <section id="safety" className="scroll-mt-24 py-24 sm:py-32">
+    <section id="safety" className="scroll-mt-24 py-16 sm:py-32">
       <Container>
         <SectionHeading
           eyebrow="Safety first"
           title="Gentle every day. Serious when it matters."
           sub="ParentVox is a companion, not a medical service. In any emergency, always call 112 first."
         />
-        <div ref={ref} className="mx-auto mt-16 max-w-5xl space-y-8 pb-10">
-          {SAFETY.map((s, i) => <StackCard key={s.title} s={s} i={i} p={scrollYProgress} />)}
+        <div ref={ref} className="mx-auto mt-10 max-w-5xl space-y-5 sm:mt-16 sm:space-y-8 md:pb-10">
+          {SAFETY.map((s, i) => <StackCard key={s.title} s={s} i={i} p={scrollYProgress} stack={wide} />)}
         </div>
-        <div className="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="mx-auto mt-5 grid max-w-5xl grid-cols-2 gap-3 sm:mt-10 sm:gap-4 md:grid-cols-4">
           {STATS.map((s, i) => (
             <Reveal key={s.label} delay={i * 0.08}>
-              <div className="h-full rounded-3xl border border-border/80 bg-white p-6">
-                <p className="text-5xl font-bold tracking-tight text-primary">
+              <div className="h-full rounded-3xl border border-border/80 bg-white p-5 sm:p-6">
+                <p className="text-4xl font-bold tracking-tight text-primary sm:text-5xl">
                   <CountUp to={s.value} />
                   <span className="text-2xl text-muted-foreground">{s.suffix}</span>
                 </p>

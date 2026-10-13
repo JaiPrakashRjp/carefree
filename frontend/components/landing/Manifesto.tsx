@@ -26,7 +26,7 @@ export function Manifesto() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.45"] });
   const words = TEXT.split(" ");
   return (
-    <section className="py-24 sm:py-36">
+    <section className="py-16 sm:py-36">
       <Container>
         <div ref={ref} className="mx-auto max-w-5xl">
           <Eyebrow>Why we built ParentVox</Eyebrow>

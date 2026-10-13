@@ -29,8 +29,8 @@ const FAQ = [
 
 export function Faq() {
   return (
-    <section id="faq" className="scroll-mt-24 py-24 sm:py-32">
-      <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
+    <section id="faq" className="scroll-mt-24 py-16 sm:py-32">
+      <Container className="grid gap-8 sm:gap-12 lg:grid-cols-[0.8fr_1.2fr]">
         <Reveal>
           <div className="lg:sticky lg:top-32">
             <Eyebrow>FAQ</Eyebrow>
@@ -75,11 +75,11 @@ export function FinalCta() {
   const radius = useTransform(scrollYProgress, [0, 1], [64, 32]);
 
   return (
-    <section className="px-3 py-16 sm:px-4">
+    <section className="px-3 py-8 sm:px-4 sm:py-16">
       <motion.div
         ref={ref}
         style={{ scale, borderRadius: radius }}
-        className="relative mx-auto max-w-7xl overflow-hidden bg-primary px-6 py-20 text-white sm:px-16 sm:py-28"
+        className="relative mx-auto max-w-7xl overflow-hidden bg-primary px-6 py-14 text-white sm:px-16 sm:py-28"
       >
         <div className="pointer-events-none absolute inset-0" aria-hidden>
           <div className="pv-aurora absolute -bottom-40 -left-20 size-[32rem] rounded-full bg-brand/40 blur-3xl" />
@@ -104,7 +104,7 @@ export function FinalCta() {
               </Button>
             </div>
           </div>
-          <div className="space-y-3" aria-hidden>
+          <div className="hidden space-y-3 sm:block" aria-hidden>
             {TOASTS.map((t, i) => (
               <motion.div
                 key={t.title}
@@ -131,9 +131,9 @@ export function FinalCta() {
 
 // ── Footer ───────────────────────────────────────────────────────────────
 
-function FooterCol({ title, links }: { title: string; links: [string, string, boolean?][] }) {
+function FooterCol({ title, links, className }: { title: string; links: [string, string, boolean?][]; className?: string }) {
   return (
-    <div>
+    <div className={className}>
       <p className="text-sm font-semibold text-white">{title}</p>
       <ul className="mt-4 space-y-3 text-sm text-white/55">
         {links.map(([label, href, external]) => (
@@ -160,8 +160,8 @@ export function SiteFooter() {
         <div className="pv-aurora absolute -right-40 -top-40 size-[36rem] rounded-full bg-[radial-gradient(circle,rgba(58,138,63,0.35),transparent_60%)]" />
         <div className="pv-grain absolute inset-0 opacity-[0.06] mix-blend-overlay" />
       </div>
-      <Container className="relative pt-20">
-        <div className="flex flex-col justify-between gap-8 border-b border-white/10 pb-14 md:flex-row md:items-end">
+      <Container className="relative pt-14 sm:pt-20">
+        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-10 sm:gap-8 sm:pb-14 md:flex-row md:items-end">
           <p className="max-w-xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
             Care for your parents, <span className="text-[#8fd694]">always.</span>
           </p>
@@ -170,8 +170,8 @@ export function SiteFooter() {
           </Button>
         </div>
 
-        <div className="grid gap-12 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-10 sm:py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-12">
+          <div className="col-span-2 md:col-span-1">
             <a href="/" aria-label="ParentVox home" className="inline-flex items-center gap-2.5 text-xl font-bold">
               <Image src="/brand/parentvox-mark-light.png" alt="" width={36} height={36} className="size-9" />
               ParentVox
@@ -192,6 +192,7 @@ export function SiteFooter() {
           <FooterCol title="Product" links={[["How it works", "#how"], ["Features", "#features"], ["Safety", "#safety"], ["FAQ", "#faq"]]} />
           <FooterCol title="Account" links={[["Sign up a parent", appHref("/signup")], ["Log in", appHref("/login")]]} />
           <FooterCol
+            className="col-span-2 md:col-span-1"
             title="Company"
             links={[[CONTACT_EMAIL, `mailto:${CONTACT_EMAIL}`], ["LinkedIn", LINKEDIN_URL, true], ["Privacy policy", PRIVACY_URL], ["Terms of service", TERMS_URL]]}
           />

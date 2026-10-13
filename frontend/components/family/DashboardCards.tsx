@@ -1,19 +1,21 @@
 "use client";
 
 import type { CountryCode } from "libphonenumber-js";
-import {
-  AlarmClock, Check, HeartPulse, Loader2, MessageSquare, Pill, Plus, RefreshCw, Save, Settings, Trash2, Users,
-} from "lucide-react";
+import { AlarmClock, Check, Loader2, MessageSquare, Plus, RefreshCw, Save, Trash2, Users } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ConversationView } from "@/components/admin/ConversationView";
+import type { FamilyTab } from "@/components/family/FamilyDashboard";
 import { MedicineEditor } from "@/components/family/MedicineEditor";
 import { Field, Input, PasswordInput } from "@/components/ui/Field";
 import { CountrySelect, PhoneInput, TimeZoneSelect } from "@/components/ui/PhoneInput";
 import { TimePair } from "@/components/ui/TimePair";
-import type { DoseOut, FamilyDetail, MessageOut, ParentDetail } from "@/lib/adminApi";
+import { ConvoCalendar } from "@/components/family/ConvoCalendar";
+import type { ConversationDay, DoseOut, FamilyDetail, MessageOut, ParentDetail } from "@/lib/adminApi";
 import { convertTime, countryForZone, formatHHMM } from "@/lib/countries";
+import { dayLabel } from "@/lib/days";
 import {
-  changeFamilyPassword, fetchMyParentConversation, saveMyContacts, saveMyMedicines, updateMyFamily, updateMyParent,
+  changeFamilyPassword, fetchMyParentConversation, fetchMyParentDays, saveMyContacts, saveMyMedicines, updateMyFamily,
+  updateMyParent,
 } from "@/lib/familyApi";
 import { uid } from "@/lib/id";
 import type { MedicineForm, MedicineKind } from "@/lib/types";
@@ -26,19 +28,9 @@ interface CardProps {
   onError: (err: unknown) => void;
 }
 
-function Card({ icon, title, sub, children, wide }: { icon: ReactNode; title: string; sub?: string; children: ReactNode; wide?: boolean }) {
-  return (
-    <section className={`card family-card ${wide ? "wide" : ""}`}>
-      <div className="family-card-head">
-        <span className="step-icon">{icon}</span>
-        <div>
-          <h2>{title}</h2>
-          {sub && <p>{sub}</p>}
-        </div>
-      </div>
-      {children}
-    </section>
-  );
+/** A section's content box. Its title and description are shown in the page header (FamilyDashboard). */
+function Card({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
+  return <section className={`card family-card ${narrow ? "fam-narrow" : ""}`}>{children}</section>;
 }
 
 /** Save button with "Saved ✓" feedback. */
@@ -84,65 +76,151 @@ const DOSE: Record<DoseOut["status"], { text: string; cls: string }> = {
   sent: { text: "❔ No answer yet", cls: "" },
 };
 
-export function TodayCard({ family, parent }: { family: FamilyDetail; parent: ParentDetail }) {
+const isoDay = (tz: string, at: Date | string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(at));
+
+/** "2026-10-12" → "Mon 12" */
+const shortDay = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  const day = new Date(y, m - 1, d);
+  return `${day.toLocaleDateString("en-US", { weekday: "short" })} ${d}`;
+};
+
+const BANNER: Record<ParentDetail["status"], { cls: string; icon: string }> = {
+  active: { cls: "ov-ok", icon: "💚" },
+  awaiting_consent: { cls: "ov-wait", icon: "⏳" },
+  stopped: { cls: "ov-wait", icon: "⏸️" },
+};
+
+export function Overview({ family, parent, onOpen }: { family: FamilyDetail; parent: ParentDetail; onOpen: (tab: FamilyTab) => void }) {
   const today = parentToday(parent.timezone);
   const check = parent.recent_checks.find((c) => c.check_date === today);
   const status = STATUS[parent.status];
   const lastReply = parent.last_inbound_at
-    ? new Date(parent.last_inbound_at).toLocaleString("en-US", {
-        timeZone: family.timezone, weekday: "short", hour: "numeric", minute: "2-digit",
-      })
+    ? new Date(parent.last_inbound_at).toLocaleString("en-US", { timeZone: family.timezone, weekday: "short", hour: "numeric", minute: "2-digit" })
     : null;
-  const todayAlerts = parent.alerts.filter(
-    (a) => new Intl.DateTimeFormat("en-CA", { timeZone: parent.timezone }).format(new Date(a.created_at)) === today,
-  );
+  const todayAlerts = parent.alerts.filter((a) => isoDay(parent.timezone, a.created_at) === today);
   const upcoming = [...new Set(parent.medicines.flatMap((m) => m.times))]
     .sort()
     .filter((t) => !parent.today_doses.some((d) => d.dose_time === t));
+  const totalDoses = parent.today_doses.length + upcoming.length;
+  const taken = parent.today_doses.filter((d) => d.status === "taken").length;
+  const sameZone = parent.timezone === family.timezone;
+  const morningYou = convertTime(parent.checkin_time, parent.timezone, family.timezone);
+  const week = [...parent.recent_checks].sort((x, y) => y.check_date.localeCompare(x.check_date)).slice(0, 7);
+  const accepted = family.contacts.filter((c) => c.consent_status === "accepted").length;
+  const pending = family.contacts.length - accepted;
 
   return (
-    <Card icon={<HeartPulse size={20} />} title={`${parent.call_name} today`} sub={`Their date: ${today}`} wide>
-      <div className="today-top">
-        <span className={`pill ${status.cls}`}>{status.text(parent.call_name)}</span>
-        <span className="sub-text">{lastReply ? `Last message from ${parent.call_name}: ${lastReply} (your time)` : "No reply yet"}</span>
-      </div>
+    <div className="ov">
+      <section className={`ov-banner ${BANNER[parent.status].cls}`}>
+        <span className="ov-avatar">{parent.call_name.slice(0, 1).toUpperCase()}</span>
+        <div className="ov-banner-text">
+          <strong>{BANNER[parent.status].icon} {status.text(parent.call_name)}</strong>
+          <span>{lastReply ? `Last message from ${parent.call_name}: ${lastReply} (your time)` : `No reply from ${parent.call_name} yet`}</span>
+        </div>
+        <div className="ov-banner-side">
+          <span>Good morning</span>
+          <strong>{formatHHMM(parent.checkin_time)}</strong>
+          {!sameZone && morningYou && <small>{morningYou} your time</small>}
+        </div>
+      </section>
 
       {todayAlerts.map((a, i) => (
-        <div key={i} className="notice error">🚨 {a.level}: {a.reason}</div>
+        <div key={i} className="notice error ov-alert">
+          🚨 <span><b>{a.level}</b>: {a.reason}{a.acknowledged_by ? ` · handled by ${a.acknowledged_by}` : ""}</span>
+        </div>
       ))}
 
-      {check && (
-        <div className="kv-grid">
-          <div className="kv"><span>Mood</span><strong>{check.mood ?? "–"}</strong></div>
-          <div className="kv"><span>Sleep</span><strong>{check.sleep ?? "–"}</strong></div>
-          <div className="kv"><span>Pain</span><strong>{check.pain ?? "None mentioned"}</strong></div>
-        </div>
-      )}
+      <div className="ov-stats">
+        {[
+          { icon: "🙂", label: "Mood", value: check?.mood ?? "–" },
+          { icon: "😴", label: "Sleep", value: check?.sleep ?? "–" },
+          { icon: "🩺", label: "Pain", value: check?.pain ?? (check ? "None mentioned" : "–") },
+          { icon: "💊", label: "Medicines today", value: totalDoses ? `${taken} of ${totalDoses} taken` : "None added" },
+        ].map((t) => (
+          <div key={t.label} className="card ov-stat">
+            <span className="ov-stat-ic">{t.icon}</span>
+            <span className="ov-stat-label">{t.label}</span>
+            <strong>{t.value}</strong>
+          </div>
+        ))}
+      </div>
+      {!check && <p className="sub-text ov-hint">Mood, sleep and pain appear here once {parent.call_name} replies to today&apos;s good-morning message.</p>}
 
-      <h3 className="mini-head">Medicines today</h3>
-      {parent.today_doses.length === 0 && upcoming.length === 0 && <p className="sub-text">No medicines added.</p>}
-      <ul className="dose-list">
-        {parent.today_doses.map((d) => (
-          <li key={d.dose_time}>
-            <span className="dose-time">{formatHHMM(d.dose_time)}</span>
-            <span className="dose-meds">{d.medicines.join(", ")}</span>
-            <span className={`pill ${DOSE[d.status].cls}`}>{DOSE[d.status].text}</span>
-          </li>
-        ))}
-        {upcoming.map((t) => (
-          <li key={t} className="upcoming">
-            <span className="dose-time">{formatHHMM(t)}</span>
-            <span className="dose-meds">
-              {parent.medicines.filter((m) => m.times.includes(t)).map((m) => m.name).join(", ")}
-            </span>
-            <span className="pill">🕒 Later today</span>
-          </li>
-        ))}
-      </ul>
-      {parent.timezone !== family.timezone && (
-        <p className="sub-text">Times are {parent.call_name}&apos;s time. It is {convertTime(new Date().toLocaleTimeString("en-GB", { timeZone: parent.timezone, hour: "2-digit", minute: "2-digit" }), parent.timezone, family.timezone)} for you right now.</p>
-      )}
-    </Card>
+      <div className="ov-grid">
+        <section className="card ov-card">
+          <div className="ov-card-head">
+            <h3>Medicines today</h3>
+            <button className="btn btn-ghost btn-sm" onClick={() => onOpen("medicines")}>Edit</button>
+          </div>
+          {totalDoses === 0 && <p className="sub-text">No medicines added yet.</p>}
+          <ul className="dose-list">
+            {parent.today_doses.map((d) => (
+              <li key={d.dose_time}>
+                <span className="dose-time">{formatHHMM(d.dose_time)}</span>
+                <span className="dose-meds">{d.medicines.join(", ")}</span>
+                <span className={`pill ${DOSE[d.status].cls}`}>{DOSE[d.status].text}</span>
+              </li>
+            ))}
+            {upcoming.map((t) => (
+              <li key={t} className="upcoming">
+                <span className="dose-time">{formatHHMM(t)}</span>
+                <span className="dose-meds">{parent.medicines.filter((m) => m.times.includes(t)).map((m) => m.name).join(", ")}</span>
+                <span className="pill">🕒 Later today</span>
+              </li>
+            ))}
+          </ul>
+          {!sameZone && totalDoses > 0 && <p className="sub-text">Times are {parent.call_name}&apos;s time.</p>}
+        </section>
+
+        <section className="card ov-card">
+          <div className="ov-card-head">
+            <h3>Last 7 days</h3>
+            <button className="btn btn-ghost btn-sm" onClick={() => onOpen("messages")}>Messages</button>
+          </div>
+          {week.length === 0 ? (
+            <p className="sub-text">The daily check-ins will show up here.</p>
+          ) : (
+            <ul className="ov-week">
+              {week.map((c) => (
+                <li key={c.check_date}>
+                  <span className="ov-week-day">{c.check_date === today ? "Today" : shortDay(c.check_date)}</span>
+                  <span className={`ov-dot ${c.replied ? "on" : ""}`} title={c.replied ? "Replied" : "No reply"} />
+                  <span className="ov-week-text">
+                    {c.replied ? [c.mood, c.sleep].filter(Boolean).join(" · ") || "Replied" : "No reply"}
+                    {c.medicines_missed.length > 0 && <em> · missed {c.medicines_missed.join(", ")}</em>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <div className="ov-links">
+        <button className="card ov-link" onClick={() => onOpen("contacts")}>
+          <Users size={18} />
+          <span>
+            <strong>{family.contacts.length} emergency contact{family.contacts.length === 1 ? "" : "s"}</strong>
+            <small>{accepted} accepted{pending ? ` · ${pending} invite pending` : ""}</small>
+          </span>
+        </button>
+        <button className="card ov-link" onClick={() => onOpen("settings")}>
+          <MessageSquare size={18} />
+          <span>
+            <strong>Your daily update at {formatHHMM(family.summary_time)}</strong>
+            <small>Your time · change in Settings</small>
+          </span>
+        </button>
+        <button className="card ov-link" onClick={() => onOpen("morning")}>
+          <AlarmClock size={18} />
+          <span>
+            <strong>Good morning at {formatHHMM(parent.checkin_time)}</strong>
+            <small>{parent.call_name}&apos;s time · change time</small>
+          </span>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -160,7 +238,7 @@ export function ScheduleCard({ family, parent, onSaved, onError }: CardProps & {
   const { run, button } = useSave(onSaved, onError);
 
   return (
-    <Card icon={<AlarmClock size={20} />} title="Good morning message" sub={`A warm greeting to ${parent.call_name} every day.`}>
+    <Card narrow>
       <form className="family-form" onSubmit={(e) => { e.preventDefault(); run(() => updateMyParent(parent.id, { checkin_time: time, timezone: tz })); }}>
         <Field label={`Time (${parent.call_name}'s time)`}>
           <TimePicker value={time} onChange={setTime} presets={MORNING_PRESETS} />
@@ -204,7 +282,7 @@ export function MedicinesCard({ family, parent, onSaved, onError }: CardProps & 
   };
 
   return (
-    <Card icon={<Pill size={20} />} title="Medicines" sub={`A reminder at each time, ${parent.call_name}'s time. One more after 30 minutes if not taken.`} wide>
+    <Card>
       <form className="family-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <MedicineEditor
           medicines={meds}
@@ -250,7 +328,7 @@ export function ContactsCard({ family, onSaved, onError }: CardProps) {
   };
 
   return (
-    <Card icon={<Users size={20} />} title="Emergency contacts" sub="Alerted in this order if you don't respond. New contacts get a WhatsApp invite to accept.">
+    <Card narrow>
       <form className="family-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         {rows.map((r, i) => (
           <div key={r.key} className="row-card">
@@ -298,7 +376,7 @@ export function MySettingsCard({ family, onSaved, onError }: CardProps) {
   const { run, button } = useSave(onSaved, onError);
 
   return (
-    <Card icon={<Settings size={20} />} title="Your settings" sub={family.email ?? undefined}>
+    <Card narrow>
       <form className="family-form" onSubmit={(e) => { e.preventDefault(); run(() => updateMyFamily({ summary_time: summary, timezone: tz })); }}>
         <Field label="Daily summary time (your time)">
           <TimePicker value={summary} onChange={setSummary} presets={EVENING_PRESETS} />
@@ -343,27 +421,71 @@ export function MySettingsCard({ family, onSaved, onError }: CardProps) {
 
 // ── Recent messages ────────────────────────────────────────────
 
+/** Conversation history with a calendar: pick a day (or All) to see that day's messages, like the team dashboard. */
 export function MessagesCard({ parent, onError }: { parent: ParentDetail; onError: (e: unknown) => void }) {
   const [messages, setMessages] = useState<MessageOut[] | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [days, setDays] = useState<ConversationDay[]>([]);
+  const [day, setDay] = useState(""); // "" = all days
   const [busy, setBusy] = useState(false);
+  const today = parentToday(parent.timezone);
+
   const load = () => {
     setBusy(true);
-    fetchMyParentConversation(parent.id)
-      .then((c) => setMessages(c.messages))
+    Promise.all([fetchMyParentConversation(parent.id, { day: day || undefined }), fetchMyParentDays(parent.id)])
+      .then(([c, d]) => {
+        setMessages(c.messages);
+        setHasMore(c.has_more);
+        setDays(d);
+      })
       .catch(onError)
       .finally(() => setBusy(false));
   };
-  useEffect(load, [parent.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [parent.id, day]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadOlder = () => {
+    if (!messages?.length) return;
+    setBusy(true);
+    fetchMyParentConversation(parent.id, { day: day || undefined, before: messages[0].created_at })
+      .then((c) => {
+        setMessages([...c.messages, ...messages]);
+        setHasMore(c.has_more);
+      })
+      .catch(onError)
+      .finally(() => setBusy(false));
+  };
+
+  const count = day ? days.find((d) => d.day.slice(0, 10) === day)?.count : undefined;
+  const label = !day ? "All messages" : `${dayLabel(day)}${count ? ` · ${count} message${count === 1 ? "" : "s"}` : ""}`;
 
   return (
-    <Card icon={<MessageSquare size={20} />} title="Recent messages" sub={`What ${parent.call_name} said and what ParentVox replied.`} wide>
-      <button type="button" className="btn btn-soft btn-sm refresh" onClick={load} disabled={busy}>
-        <RefreshCw size={14} className={busy ? "spin" : ""} /> Refresh
-      </button>
-      <div className="family-convo">
-        {messages === null ? <Loader2 className="spin" /> : messages.length === 0 ? <p className="sub-text">No messages yet.</p> : <ConversationView messages={messages} />}
-      </div>
-    </Card>
+    <div className="convo-layout">
+      <aside className="card convo-cal">
+        <ConvoCalendar days={days} selected={day} onSelect={setDay} today={today} />
+      </aside>
+      <section className="card convo-main">
+        <div className="convo-main-head">
+          <strong>{label}</strong>
+          <button type="button" className="btn btn-soft btn-sm" onClick={load} disabled={busy}>
+            <RefreshCw size={14} className={busy ? "spin" : ""} /> Refresh
+          </button>
+        </div>
+        <div className="family-convo">
+          {hasMore && (
+            <button type="button" className="add-btn convo-older" onClick={loadOlder} disabled={busy}>
+              Load older messages
+            </button>
+          )}
+          {messages === null ? (
+            <Loader2 className="spin" />
+          ) : messages.length === 0 ? (
+            <p className="sub-text">{day ? "No messages on this day." : "No messages yet."}</p>
+          ) : (
+            <ConversationView messages={messages} />
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
 

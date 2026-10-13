@@ -1,18 +1,41 @@
 "use client";
 
-import { Loader2, LogOut } from "lucide-react";
+import { motion } from "framer-motion";
+import { AlarmClock, HeartPulse, Loader2, LogOut, MessageSquare, Pill, RefreshCw, Settings, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
 import type { FamilyDetail } from "@/lib/adminApi";
 import { FamilyAuthError, familyLogout, fetchMyFamily, getFamilyToken } from "@/lib/familyApi";
-import { ContactsCard, MedicinesCard, MessagesCard, MySettingsCard, ScheduleCard, TodayCard } from "./DashboardCards";
+import { ContactsCard, MedicinesCard, MessagesCard, MySettingsCard, Overview, ScheduleCard } from "./DashboardCards";
 
+export type FamilyTab = "overview" | "medicines" | "morning" | "contacts" | "messages" | "settings";
+
+const TABS: { id: FamilyTab; label: string; icon: typeof Pill }[] = [
+  { id: "overview", label: "Overview", icon: HeartPulse },
+  { id: "medicines", label: "Medicines", icon: Pill },
+  { id: "morning", label: "Good morning", icon: AlarmClock },
+  { id: "contacts", label: "Emergency contacts", icon: Users },
+  { id: "messages", label: "Messages", icon: MessageSquare },
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
+const STATUS_PILL = { active: "pill-green", awaiting_consent: "pill-orange", stopped: "pill-sage" } as const;
+const STATUS_TEXT = { active: "Active", awaiting_consent: "Waiting for Yes", stopped: "Paused" } as const;
+
+/** Family dashboard: the same layout as the team dashboard (sidebar + header + content), one section per tab. */
 export function FamilyDashboard() {
   const router = useRouter();
   const [family, setFamily] = useState<FamilyDetail | null>(null);
   const [parentId, setParentId] = useState<string | null>(null);
+  const [tab, setTab] = useState<FamilyTab>("overview");
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const logout = useCallback(() => {
+    familyLogout();
+    router.replace("/login");
+  }, [router]);
 
   /** Any call that fails with an expired login sends the person back to the login page. */
   const onError = useCallback(
@@ -24,12 +47,14 @@ export function FamilyDashboard() {
   );
 
   const load = useCallback(() => {
+    setLoading(true);
     fetchMyFamily()
       .then((f) => {
         setFamily(f);
         setParentId((id) => id ?? f.parents[0]?.id ?? null);
       })
-      .catch(onError);
+      .catch(onError)
+      .finally(() => setLoading(false));
   }, [onError]);
 
   useEffect(() => {
@@ -49,54 +74,103 @@ export function FamilyDashboard() {
 
   const parent = family.parents.find((p) => p.id === parentId) ?? family.parents[0];
   const cardProps = { family, onSaved: setFamily, onError };
+  const first = family.child_name.split(" ")[0];
+
+  const heading: Record<FamilyTab, { title: string; sub: string }> = parent
+    ? {
+        overview: { title: `${parent.call_name} today`, sub: `${parent.name} · ${parent.language} · ${parent.whatsapp}` },
+        medicines: { title: "Medicines", sub: `A reminder at each time, ${parent.call_name}'s time. One more after 30 minutes if not taken.` },
+        morning: { title: "Good morning message", sub: `A warm voice note to ${parent.call_name} every day.` },
+        contacts: { title: "Emergency contacts", sub: "Alerted in this order if you don't respond. New contacts get a WhatsApp invite to accept." },
+        messages: { title: "Messages", sub: `What ${parent.call_name} said and what ParentVox replied.` },
+        settings: { title: "Your settings", sub: family.email ?? "Your daily summary, time zone and password." },
+      }
+    : Object.fromEntries(TABS.map((t) => [t.id, { title: t.label, sub: "" }])) as Record<FamilyTab, { title: string; sub: string }>;
 
   return (
-    <main className="family-page">
-      <header className="family-top">
-        <Brand />
-        <div className="family-hello">
-          <span>Hi {family.child_name.split(" ")[0]} 👋</span>
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              familyLogout();
-              router.replace("/login");
-            }}
-          >
-            <LogOut size={15} /> Log out
+    <main className="frame">
+      <aside className="sidebar admin-side fam-side">
+        <Brand variant="dark" />
+
+        <ul className="side-steps">
+          {TABS.map((t) => (
+            <li key={t.id}>
+              <button className={`side-step tab-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>
+                {tab === t.id && <motion.span layoutId="family-tab" className="active-bg" />}
+                <t.icon size={18} />
+                <span>{t.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {family.parents.length > 0 && (
+          <div className="fam-parents">
+            <div className="side-head">
+              <span>{family.parents.length > 1 ? "Your parents" : "Your parent"}</span>
+            </div>
+            {family.parents.map((p) => {
+              const on = p.id === parent?.id;
+              return (
+                <button key={p.id} className={`side-step parent-item fam-parent ${on ? "active" : ""}`} onClick={() => setParentId(p.id)}>
+                  {on && <motion.span layoutId="family-parent" className="active-bg" />}
+                  <span className="fam-avatar">{p.call_name.slice(0, 1).toUpperCase()}</span>
+                  <span className="parent-name">{p.call_name}</span>
+                  <span className={`pill ${STATUS_PILL[p.status]}`}>{STATUS_TEXT[p.status]}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="me-card">
+          <div>
+            <strong>Hi {first} 👋</strong>
+            <span>{family.email ?? family.whatsapp}</span>
+          </div>
+          <button className="icon-ghost" onClick={logout} aria-label="Log out" title="Log out">
+            <LogOut size={16} />
           </button>
         </div>
-      </header>
+      </aside>
 
-      {family.parents.length > 1 && (
-        <nav className="seg family-tabs" aria-label="Choose parent">
-          {family.parents.map((p) => (
-            <button key={p.id} className={p.id === parent.id ? "on" : ""} onClick={() => setParentId(p.id)}>
-              {p.call_name}
-            </button>
-          ))}
-        </nav>
-      )}
+      <section className="wizard">
+        <header className="wizard-head">
+          <div>
+            <h1>{heading[tab].title}</h1>
+            {heading[tab].sub && <p>{heading[tab].sub}</p>}
+          </div>
+          {tab !== "messages" && ( // the Messages tab has its own Refresh, next to the conversation
+            <div className="nav-actions">
+              <button className="btn btn-soft" onClick={load} disabled={loading}>
+                <RefreshCw size={16} className={loading ? "spin" : ""} /> Refresh
+              </button>
+            </div>
+          )}
+        </header>
 
-      {error && (
-        <div className="notice error family-error" role="alert">
-          {error}
-          <button className="btn btn-ghost btn-sm" onClick={() => setError(null)}>Dismiss</button>
+        <div className="wizard-body fam-body">
+          {error && (
+            <div className="notice error fam-error" role="alert">
+              <span>{error}</span>
+              <button className="btn btn-ghost btn-sm" onClick={() => setError(null)}>Dismiss</button>
+            </div>
+          )}
+
+          {!parent ? (
+            <p className="empty">No parent on this account yet.</p>
+          ) : (
+            <motion.div key={`${tab}-${parent.id}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="fam-content">
+              {tab === "overview" && <Overview family={family} parent={parent} onOpen={setTab} />}
+              {tab === "medicines" && <MedicinesCard {...cardProps} parent={parent} />}
+              {tab === "morning" && <ScheduleCard {...cardProps} parent={parent} />}
+              {tab === "contacts" && <ContactsCard {...cardProps} />}
+              {tab === "messages" && <MessagesCard parent={parent} onError={onError} />}
+              {tab === "settings" && <MySettingsCard {...cardProps} />}
+            </motion.div>
+          )}
         </div>
-      )}
-
-      {parent ? (
-        <div className="family-grid">
-          <TodayCard family={family} parent={parent} />
-          <ScheduleCard {...cardProps} parent={parent} />
-          <MedicinesCard {...cardProps} parent={parent} />
-          <ContactsCard {...cardProps} />
-          <MySettingsCard {...cardProps} />
-          <MessagesCard parent={parent} onError={onError} />
-        </div>
-      ) : (
-        <p className="empty">No parent on this account yet.</p>
-      )}
+      </section>
     </main>
   );
 }

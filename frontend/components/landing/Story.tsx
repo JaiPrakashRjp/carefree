@@ -91,23 +91,23 @@ export function Story() {
   const s = STEPS[step];
 
   return (
-    <section ref={ref} className="relative bg-forest text-white" style={{ height: `${STEPS.length * 90 + 60}vh` }}>
+    <section ref={ref} className="relative h-[400svh] bg-forest text-white sm:h-[510vh]">
       <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden">
         <div className="pointer-events-none absolute inset-0" aria-hidden>
           <div className="pv-aurora absolute left-1/2 top-1/2 size-[60vw] max-w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(58,138,63,0.35),transparent_60%)] blur-2xl" />
           <div className="pv-grain absolute inset-0 opacity-[0.06] mix-blend-overlay" />
         </div>
 
-        <Container className="relative grid items-center gap-8 pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+        <Container className="relative grid items-center gap-5 pt-16 sm:gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
           <div>
             <Eyebrow className="text-[#8fd694]">A day with ParentVox</Eyebrow>
-            <p className="mt-3 text-sm text-white/50">Amma lives in Hyderabad. Rahul lives in New York.</p>
+            <p className="mt-3 hidden text-sm text-white/50 sm:block">Amma lives in Hyderabad. Rahul lives in New York.</p>
 
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:max-w-md">
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:max-w-md">
               {[["Amma's time", s.amma], ["Your time", s.you]].map(([label, value]) => (
                 <div key={label} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur">
                   <p className="text-xs text-white/50">{label}</p>
-                  <div className="relative h-10 overflow-hidden sm:h-12">
+                  <div className="relative h-8 overflow-hidden sm:h-12">
                     <AnimatePresence mode="popLayout" initial={false}>
                       <motion.p
                         key={value}
@@ -115,7 +115,7 @@ export function Story() {
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: "-100%", opacity: 0 }}
                         transition={{ duration: 0.5, ease: EASE }}
-                        className="text-3xl font-semibold tabular-nums sm:text-4xl"
+                        className="text-2xl font-semibold tabular-nums sm:text-4xl"
                       >
                         {value}
                       </motion.p>
@@ -125,7 +125,7 @@ export function Story() {
               ))}
             </div>
 
-            <div className="relative mt-8 min-h-[150px] sm:min-h-[170px]">
+            <div className="relative mt-5 min-h-[120px] sm:mt-8 sm:min-h-[170px]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={step}
@@ -134,13 +134,13 @@ export function Story() {
                   exit={{ opacity: 0, y: -20, filter: "blur(8px)" }}
                   transition={{ duration: 0.5, ease: EASE }}
                 >
-                  <h2 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{s.title}</h2>
-                  <p className="mt-4 max-w-lg text-base leading-relaxed text-white/70 sm:text-lg">{s.text}</p>
+                  <h2 className="text-2xl font-semibold leading-tight tracking-tight sm:text-5xl">{s.title}</h2>
+                  <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/70 sm:mt-4 sm:text-lg">{s.text}</p>
                 </motion.div>
               </AnimatePresence>
             </div>
 
-            <div className="mt-4 flex items-center gap-4">
+            <div className="mt-3 flex items-center gap-4 sm:mt-4">
               <div className="h-1 w-40 overflow-hidden rounded-full bg-white/10">
                 <motion.div style={{ width: bar }} className="h-full rounded-full bg-gradient-to-r from-[#8fd694] to-saffron" />
               </div>
@@ -148,10 +148,10 @@ export function Story() {
             </div>
           </div>
 
-          <div className="hidden justify-center sm:flex">
-            <div className="w-[300px] rounded-[2.6rem] bg-[#0b1d13] p-2.5 shadow-[0_60px_120px_-30px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
-              <div className="flex h-[480px] flex-col overflow-hidden rounded-[2.1rem] bg-[#efe9dd] text-foreground">
-                <div className="flex items-center gap-3 bg-primary px-4 pb-3 pt-5 text-white">
+          <div className="flex justify-center">
+            <div className="w-[250px] rounded-[2.2rem] bg-[#0b1d13] p-2 sm:w-[300px] sm:rounded-[2.6rem] sm:p-2.5 shadow-[0_60px_120px_-30px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
+              <div className="flex h-[min(330px,38svh)] flex-col overflow-hidden rounded-[1.8rem] sm:h-[480px] sm:rounded-[2.1rem] bg-[#efe9dd] text-foreground">
+                <div className="flex items-center gap-3 bg-primary px-4 pb-2.5 pt-4 text-white sm:pb-3 sm:pt-5">
                   <span className="grid size-9 place-items-center rounded-full bg-brand text-sm font-bold">P</span>
                   <div className="leading-tight">
                     <p className="text-sm font-semibold">ParentVox</p>
@@ -162,7 +162,7 @@ export function Story() {
                     </AnimatePresence>
                   </div>
                 </div>
-                <div className="flex flex-1 flex-col justify-end gap-2.5 px-3 py-4">
+                <div className="flex flex-1 flex-col justify-end gap-2.5 px-3 py-3 sm:py-4">
                   <AnimatePresence mode="wait">
                     <motion.div key={step} exit={{ opacity: 0, y: -30 }} transition={{ duration: 0.3 }} className="flex flex-col gap-2.5">
                       {s.msgs.map((m, i) => <Bubble key={i} m={m} i={i} />)}

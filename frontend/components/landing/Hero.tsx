@@ -19,6 +19,8 @@ const CHAT = [
 
 const WAVE = [6, 12, 18, 10, 20, 14, 8, 16, 19, 9, 13, 17, 7, 14, 10];
 const WORDS = ["Your", "parents,", "cared", "for", "every", "single", "day."];
+/** Where the children who sign up usually live (the parent is in India). */
+const ABROAD = ["US", "GB", "CA", "AU", "AE"];
 
 function Phone() {
   return (
@@ -125,7 +127,7 @@ export function Hero() {
   const scale = useTransform(p, [0, 1], [reduce ? 1 : 0.86, 1]);
 
   return (
-    <section className="relative overflow-hidden pb-24 pt-32 sm:pt-40">
+    <section className="relative overflow-hidden pb-12 pt-28 sm:pb-24 sm:pt-40">
       {/* soft light and a faint grid */}
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <div className="pv-aurora absolute left-1/2 top-[-10%] size-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(58,138,63,0.18),transparent_60%)]" />
@@ -199,6 +201,24 @@ export function Hero() {
           <li className="flex items-center gap-2"><Globe2 className="size-4 text-brand" /> 11 Indian languages</li>
           <li className="flex items-center gap-2"><Clock3 className="size-4 text-brand" /> Works across time zones</li>
         </motion.ul>
+
+        {/* The buyer is usually the son or daughter abroad; the parent is in India. */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 1.25, ease: EASE }}
+          className="mx-auto mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl border sm:rounded-full border-border/80 bg-white/70 px-4 py-2 text-sm backdrop-blur"
+        >
+          <span className="flex -space-x-1.5" aria-hidden>
+            {ABROAD.map((c) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={c} src={`/flags/${c}.svg`} alt="" className="size-5 rounded-full object-cover ring-2 ring-white" />
+            ))}
+          </span>
+          <span className="text-muted-foreground">
+            For families in the <b className="font-semibold text-foreground">US, UK, Canada, Australia, the UAE</b> and everywhere else
+          </span>
+        </motion.div>
 
         {/* The phone stage */}
         <div ref={stage} className="relative mt-16 [perspective:1600px] sm:mt-20">
