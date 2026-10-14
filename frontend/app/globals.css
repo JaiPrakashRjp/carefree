@@ -716,7 +716,8 @@
 
 .usage { display: flex; flex-direction: column; gap: 18px; max-width: 1280px; margin: 0 auto; }
 .usage-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.usage-rate { margin-left: auto; font-size: 13px; color: var(--muted); }
+.usage-rate { margin-left: auto; font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
 .usage-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .usage-stat { display: flex; flex-direction: column; padding: 18px 20px; font-variant-numeric: tabular-nums; }
 .usage-stat .stat-value { font-size: 24px; }

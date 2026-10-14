@@ -102,7 +102,14 @@ export function UsagePanel({ onAuthError }: { onAuthError: (e: unknown) => void 
             </button>
           ))}
         </div>
-        <span className="usage-rate">$1 = ₹{report.usd_to_inr}</span>
+        <span className="usage-rate" title={report.rate_source === "fixed" ? "Live rate not available right now" : `Source: ${report.rate_source}`}>
+          $1 = ₹{report.usd_to_inr.toFixed(2)}
+          {report.rate_updated_at ? (
+            <> · <span className="live-dot" /> live, updated {new Date(report.rate_updated_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</>
+          ) : (
+            " · fixed rate"
+          )}
+        </span>
         <button className="btn btn-soft" onClick={load} disabled={loading}>
           <RefreshCw size={16} className={loading ? "spin" : ""} /> Refresh
         </button>
@@ -259,7 +266,7 @@ export function UsagePanel({ onAuthError }: { onAuthError: (e: unknown) => void 
       </section>
       <p className="usage-note">
         Costs are estimated from Google&apos;s published Gemini prices per model (kept in <code>backend/app/pricing.py</code>).
-        Your Google billing page is the final word.
+        Rupees use the dollar rate on the day of each call, updated automatically. Your Google billing page is the final word.
       </p>
     </div>
   );

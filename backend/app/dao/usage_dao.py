@@ -22,26 +22,28 @@ class UsageDAO(BaseDAO[AIUsage]):
         return out
 
     @staticmethod
-    def _sums():
+    def _sums(usd_to_inr: float):
+        """Rupees use each call's own rate (the rate that day); `usd_to_inr` only for rows saved without one."""
         return (
             func.count(),
             func.coalesce(func.sum(AIUsage.text_in_tokens + AIUsage.audio_in_tokens), 0),
             func.coalesce(func.sum(AIUsage.out_tokens), 0),
             func.coalesce(func.sum(AIUsage.cost_usd), 0),
+            func.coalesce(func.sum(AIUsage.cost_usd * func.coalesce(AIUsage.usd_to_inr, usd_to_inr)), 0),
         )
 
-    def grouped(self, start: datetime, end: datetime, *columns) -> list[tuple]:
-        """(group columns..., calls, in_tokens, out_tokens, cost_usd) for calls in [start, end)."""
+    def grouped(self, start: datetime, end: datetime, usd_to_inr: float, *columns) -> list[tuple]:
+        """(group columns..., calls, in_tokens, out_tokens, cost_usd, cost_inr) for calls in [start, end)."""
         stmt = (
-            select(*columns, *self._sums())
+            select(*columns, *self._sums(usd_to_inr))
             .where(AIUsage.created_at >= start, AIUsage.created_at < end)
             .group_by(*columns)
         )
         return [tuple(r) for r in self.session.execute(stmt)]
 
-    def by_day(self, start: datetime, end: datetime, tz: str) -> list[tuple[date, int, int, int, float]]:
+    def by_day(self, start: datetime, end: datetime, tz: str, usd_to_inr: float) -> list[tuple]:
         day = func.date(func.timezone(tz, AIUsage.created_at))
-        rows = self.grouped(start, end, day)
+        rows = self.grouped(start, end, usd_to_inr, day)
         return sorted(rows, key=lambda r: r[0], reverse=True)
 
     def calls(

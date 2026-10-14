@@ -49,6 +49,7 @@ export interface AICall {
   duration_ms: number;
   cost_usd: number;
   cost_inr: number;
+  usd_to_inr: number; // the rate on the day of the call
   created_at: string;
 }
 export interface UsageTotals { calls: number; in_tokens: number; out_tokens: number; cost_usd: number; cost_inr: number }
@@ -56,7 +57,8 @@ export interface UsageDay extends UsageTotals { day: string }
 export interface UsageParent extends UsageTotals { parent_id: string | null; family_id: string | null; parent_name: string; family_name: string }
 export interface UsageGroup extends UsageTotals { key: string }
 export interface UsageReport {
-  start: string; end: string; usd_to_inr: number; totals: UsageTotals;
+  start: string; end: string; totals: UsageTotals;
+  usd_to_inr: number; rate_source: string; rate_updated_at: string | null; // today's live rate
   days: UsageDay[]; parents: UsageParent[]; models: UsageGroup[]; purposes: UsageGroup[];
 }
 export interface UsageCall extends AICall {

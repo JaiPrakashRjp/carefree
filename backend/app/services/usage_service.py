@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from app import pricing
 from app.db import get_session
 from app.models import AIUsage
+from app.services import fx_service
 
 log = logging.getLogger(__name__)
 
@@ -53,6 +54,7 @@ def record(*, purpose: str, model: str, text_in: int, audio_in: int, out: int, t
         out_tokens=out,
         thinking_tokens=thinking,
         cost_usd=round(pricing.cost_usd(model, text_in, audio_in, out), 6),
+        usd_to_inr=_rate(),
         duration_ms=duration_ms,
     )
     log.info(
@@ -63,6 +65,14 @@ def record(*, purpose: str, model: str, text_in: int, audio_in: int, out: int, t
         scope.pending.append(row)
     else:
         _save([row])
+
+
+def _rate() -> float | None:
+    try:
+        return fx_service.usd_to_inr()
+    except Exception:
+        log.exception("Could not get the USD→INR rate")
+        return None
 
 
 def attach(message_id: uuid.UUID) -> None:

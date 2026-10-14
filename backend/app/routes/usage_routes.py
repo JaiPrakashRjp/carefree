@@ -13,30 +13,28 @@ from app.db import get_session
 from app.models import AIUsage, Family, Parent
 from app.routes.deps import any_staff
 from app.schemas.usage import AICallOut, UsageCall, UsageCallsOut, UsageDay, UsageGroup, UsageParent, UsageReport, UsageTotals
+from app.services import fx_service
 
 router = APIRouter(prefix="/api/admin/usage", tags=["AI usage"], dependencies=[Depends(any_staff)])
 
 MAX_DAYS = 366
 
 
-def inr(usd: float) -> float:
-    return round(usd * settings.usd_to_inr, 4)
-
-
 def ai_call_out(u: AIUsage) -> AICallOut:
+    """Rupees at the rate on the day of the call (today's live rate for rows saved before rates were kept)."""
     cost = float(u.cost_usd)
+    rate = float(u.usd_to_inr) if u.usd_to_inr else fx_service.usd_to_inr()
     return AICallOut(
         model=u.model, purpose=u.purpose, text_in_tokens=u.text_in_tokens, audio_in_tokens=u.audio_in_tokens,
         out_tokens=u.out_tokens, thinking_tokens=u.thinking_tokens, duration_ms=u.duration_ms,
-        cost_usd=cost, cost_inr=inr(cost), created_at=u.created_at,
+        cost_usd=cost, cost_inr=round(cost * rate, 4), usd_to_inr=rate, created_at=u.created_at,
     )
 
 
-def _totals(calls: int, tokens_in: int, tokens_out: int, cost: float) -> dict:
-    cost = float(cost)
+def _totals(calls: int, tokens_in: int, tokens_out: int, cost: float, cost_inr: float) -> dict:
     return {
         "calls": int(calls), "in_tokens": int(tokens_in), "out_tokens": int(tokens_out),
-        "cost_usd": round(cost, 6), "cost_inr": inr(cost),
+        "cost_usd": round(float(cost), 6), "cost_inr": round(float(cost_inr), 4),
     }
 
 
@@ -58,23 +56,26 @@ def usage_report(
     end: date | None = Query(default=None, description="Last day, inclusive"),
 ) -> UsageReport:
     first, last, begin, until = _range(start, end)
+    rate = fx_service.current()
     with get_session() as session:
         dao = UsageDAO(session)
-        days = dao.by_day(begin, until, settings.parent_timezone)
-        per_parent = dao.grouped(begin, until, AIUsage.family_id, AIUsage.parent_id)
-        models = dao.grouped(begin, until, AIUsage.model)
-        purposes = dao.grouped(begin, until, AIUsage.purpose)
+        days = dao.by_day(begin, until, settings.parent_timezone, rate.usd_to_inr)
+        per_parent = dao.grouped(begin, until, rate.usd_to_inr, AIUsage.family_id, AIUsage.parent_id)
+        models = dao.grouped(begin, until, rate.usd_to_inr, AIUsage.model)
+        purposes = dao.grouped(begin, until, rate.usd_to_inr, AIUsage.purpose)
 
         parent_ids = {p for _, p, *_ in per_parent if p}
         family_ids = {f for f, *_ in per_parent if f}
         parents = {p.id: p for p in session.scalars(select(Parent).where(Parent.id.in_(parent_ids)))} if parent_ids else {}
         families = {f.id: f for f in session.scalars(select(Family).where(Family.id.in_(family_ids)))} if family_ids else {}
 
-        total = [sum(r[i] for r in days) for i in range(1, 5)]
+        total = [sum(r[i] for r in days) for i in range(1, 6)]
         return UsageReport(
             start=first,
             end=last,
-            usd_to_inr=settings.usd_to_inr,
+            usd_to_inr=rate.usd_to_inr,
+            rate_source=rate.source,
+            rate_updated_at=rate.updated_at,
             totals=UsageTotals(**_totals(*total)),
             days=[UsageDay(day=d, **_totals(*rest)) for d, *rest in days],
             parents=sorted(

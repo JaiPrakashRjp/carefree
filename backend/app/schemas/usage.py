@@ -16,6 +16,7 @@ class AICallOut(BaseModel):
     duration_ms: int
     cost_usd: float
     cost_inr: float
+    usd_to_inr: float  # the rate used for cost_inr (the rate on the day of the call)
     created_at: datetime
 
 
@@ -45,7 +46,9 @@ class UsageGroup(UsageTotals):
 class UsageReport(BaseModel):
     start: date
     end: date  # inclusive
-    usd_to_inr: float
+    usd_to_inr: float  # today's live rate
+    rate_source: str  # where it came from, or "fixed" if no live rate could be fetched yet
+    rate_updated_at: datetime | None
     totals: UsageTotals
     days: list[UsageDay]  # newest first
     parents: list[UsageParent]  # most expensive first

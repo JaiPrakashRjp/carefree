@@ -35,5 +35,6 @@ class AIUsage(Base):
     out_tokens: Mapped[int] = mapped_column(Integer, default=0)  # answer + thinking (both billed as output)
     thinking_tokens: Mapped[int] = mapped_column(Integer, default=0)  # the thinking part of out_tokens
     cost_usd: Mapped[float] = mapped_column(Numeric(12, 6), default=0)
+    usd_to_inr: Mapped[float | None] = mapped_column(Numeric(10, 4))  # live rate when the call was made
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = created_at()
