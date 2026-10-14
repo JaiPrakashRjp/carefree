@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, RefreshCw, Send, Shield, UserCog, Users } from "lucide-react";
+import { Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, RefreshCw, Send, Shield, UserCog, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
@@ -25,6 +25,8 @@ import { TeamPanel } from "./TeamPanel";
 import { UsagePanel } from "./UsagePanel";
 import { inr, tokens, usd } from "@/lib/money";
 
+const COLLAPSE_KEY = "parentvox_admin_sidebar_collapsed";
+
 const STATUS_PILL = { active: "pill-green", awaiting_consent: "pill-orange", stopped: "pill-sage" } as const;
 const STATUS_TEXT = { active: "Active", awaiting_consent: "Awaiting consent", stopped: "Stopped" } as const;
 
@@ -44,6 +46,22 @@ export function AdminConsole() {
   const [view, setView] = useState<"conversation" | "details">("conversation");
   const [days, setDays] = useState<ConversationDay[]>([]);
   const [day, setDay] = useState<string>(""); // "" = all days
+  const [collapsed, setCollapsed] = useState(false); // sidebar shrunk to an icon bar (remembered per browser)
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+    } catch {}
+  }, []);
+
+  const toggleSidebar = () => {
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1");
+      } catch {}
+      return !c;
+    });
+  };
 
   const logout = useCallback(() => {
     clearToken();
@@ -171,14 +189,25 @@ export function AdminConsole() {
 
   return (
     <main className="frame">
-      <aside className="sidebar admin-side">
-        <Brand variant="dark" />
+      <aside className={`sidebar admin-side ${collapsed ? "collapsed" : ""}`}>
+        <div className="side-top">
+          <Brand variant="dark" />
+          <button
+            className="icon-ghost side-toggle"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+        </div>
         <ul className="side-steps">
           {tabs
             .filter((t) => t.show)
             .map((t) => (
               <li key={t.id}>
-                <button className={`side-step tab-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>
+                <button className={`side-step tab-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)} title={collapsed ? t.label : undefined}>
                   {tab === t.id && <motion.span layoutId="admin-tab" className="active-bg" />}
                   <t.icon size={18} />
                   <span>{t.label}</span>
@@ -203,7 +232,7 @@ export function AdminConsole() {
                     className={`family-name ${selected?.type === "family" && selected.id === f.id ? "on" : ""}`}
                     onClick={() => { setSelected({ type: "family", id: f.id }); setDay(""); }}
                   >
-                    <Users size={14} /> {f.child_name} <small>({f.country})</small>
+                    <Users size={14} /> <span className="family-label">{f.child_name} <small>({f.country})</small></span>
                   </button>
                   {f.parents.map((p) => {
                     const on = selected?.type === "parent" && selected.id === p.id;
@@ -212,8 +241,10 @@ export function AdminConsole() {
                         key={p.id}
                         className={`side-step parent-item ${on ? "active" : ""}`}
                         onClick={() => { setSelected({ type: "parent", id: p.id }); setDay(""); }}
+                        title={collapsed ? `${p.call_name} · ${f.child_name}'s family · ${STATUS_TEXT[p.status]}` : undefined}
                       >
                         {on && <motion.span layoutId="admin-active" className="active-bg" />}
+                        <span className={`side-initial status-${p.status}`}>{p.call_name.slice(0, 1).toUpperCase()}</span>
                         <span className="parent-name">{p.call_name}</span>
                         <span className={`pill ${STATUS_PILL[p.status]}`}>{STATUS_TEXT[p.status]}</span>
                       </button>
@@ -225,12 +256,11 @@ export function AdminConsole() {
           </>
         )}
 
-        <div className="me-card">
-          <div>
+        <div className="me-card" title={collapsed ? `${me.name} · ${me.email} · ${ROLE_LABEL[me.role]}` : undefined}>
+          <div className="me-text">
             <strong>{me.name}</strong>
-            <span>
-              {me.email} · {ROLE_LABEL[me.role]}
-            </span>
+            <span className="me-email" title={me.email}>{me.email}</span>
+            <span className="me-role">{ROLE_LABEL[me.role]}</span>
           </div>
           <button className="icon-ghost" onClick={logout} aria-label="Log out" title="Log out">
             <LogOut size={16} />

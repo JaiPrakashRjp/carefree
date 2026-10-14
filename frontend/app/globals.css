@@ -761,3 +761,41 @@
   .usage-msg { min-width: 220px; white-space: normal !important; }
   .ai-what { margin-right: 0; width: 100%; }
 }
+
+/* ── Sidebar: collapse to an icon bar (computer screens), long email cut with "…" ── */
+.side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.side-top .brand { min-width: 0; }
+.side-toggle { color: #93a08f; flex: none; }
+.side-toggle:hover { color: #fff; }
+.side-initial { display: none; }
+.me-card > div { min-width: 0; flex: 1; }
+.me-card span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
+.me-card .icon-ghost { flex: none; }
+
+@media (min-width: 961px) {
+  .sidebar { transition: width 0.2s ease, padding 0.2s ease; }
+  .sidebar.collapsed { width: 78px; padding: 22px 12px; overflow-x: hidden; }
+  .sidebar.collapsed .side-top { flex-direction: column; gap: 16px; }
+  .sidebar.collapsed .brand { padding: 0; }
+  .sidebar.collapsed .brand span { display: none; }
+  .sidebar.collapsed .side-step { justify-content: center; padding: 11px 0; }
+  .sidebar.collapsed .side-step > span:not(.active-bg):not(.side-initial) { display: none; }
+  .sidebar.collapsed .side-head { justify-content: center; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 12px; }
+  .sidebar.collapsed .side-head span { display: none; }
+  .sidebar.collapsed .family-name { display: none; }
+  .sidebar.collapsed .family-list { gap: 6px; }
+  .sidebar.collapsed .family-item + .family-item { border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 6px; }
+  .sidebar.collapsed .parent-item { padding: 6px 0; }
+  .sidebar.collapsed .side-initial {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1); color: #fff; font-weight: 700; font-size: 13px;
+    box-shadow: 0 0 0 2px var(--forest-900), 0 0 0 4px #93a08f;
+  }
+  .sidebar.collapsed .side-initial.status-active { box-shadow: 0 0 0 2px var(--forest-900), 0 0 0 4px #6fbf86; }
+  .sidebar.collapsed .side-initial.status-awaiting_consent { box-shadow: 0 0 0 2px var(--forest-900), 0 0 0 4px #e0a26a; }
+  .sidebar.collapsed .me-card { justify-content: center; padding: 8px 0; background: transparent; }
+  .sidebar.collapsed .me-card > div { display: none; }
+}
+@media (max-width: 960px) {
+  .side-toggle { display: none; }
+}
