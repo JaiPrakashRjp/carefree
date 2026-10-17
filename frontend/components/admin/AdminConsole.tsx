@@ -14,7 +14,6 @@ import {
   fetchFamilyDays,
   fetchParentDays,
   type ConversationDay,
-  type MessageRow,
   resendInvites,
 } from "@/lib/adminApi";
 import { AuthError, clearToken, fetchMe, getToken, ROLE_LABEL, type StaffUser } from "@/lib/auth";
@@ -24,7 +23,7 @@ import { dayLabel } from "@/lib/days";
 import { FamilyDetails } from "./FamilyDetails";
 import { TeamPanel } from "./TeamPanel";
 import { UsagePanel } from "./UsagePanel";
-import { AllMessagesPanel } from "./AllMessagesPanel";
+import { FamiliesTable } from "./FamiliesTable";
 import { inr, tokens, usd } from "@/lib/money";
 
 const COLLAPSE_KEY = "parentvox_admin_sidebar_collapsed";
@@ -159,10 +158,10 @@ export function AdminConsole() {
     loadConversation();
   }, [loadConversation]);
 
-  /** From the all-messages table: open that parent's (or family's) conversation on the message's day. */
-  const openMessage = (m: MessageRow) => {
-    setSelected(m.parent_id ? { type: "parent", id: m.parent_id } : { type: "family", id: m.family_id });
-    setDay(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(m.created_at)));
+  /** From the families table: open that parent's (or the whole family's) conversation. */
+  const openFromTable = (s: Selection) => {
+    setSelected(s);
+    setDay("");
     setView("conversation");
     setTab("conversations");
   };
@@ -365,11 +364,17 @@ export function AdminConsole() {
             <header className="wizard-head">
               <div>
                 <h1>All conversations</h1>
-                <p>Every WhatsApp message across all families, newest first. Tap a row to open that conversation.</p>
+                <p>All {families.length} families. Tap a parent to open their conversation, or a family name for the whole family.</p>
               </div>
             </header>
             <div className="wizard-body">
-              <AllMessagesPanel families={families} onOpen={openMessage} onAuthError={onAuthError} />
+              {error && <div className="notice error">{error}</div>}
+              <FamiliesTable
+                families={families}
+                onOpenFamily={(id) => openFromTable({ type: "family", id })}
+                onOpenParent={(id) => openFromTable({ type: "parent", id })}
+                onRefresh={loadFamilies}
+              />
             </div>
           </>
         )}

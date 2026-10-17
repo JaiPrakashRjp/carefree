@@ -97,15 +97,6 @@ export interface ConversationDay { day: string; count: number }
 
 export const fetchFamilies = () => authFetch<FamilyOut[]>("/api/admin/families");
 
-/** A message in the all-families table (newest first). */
-export interface MessageRow extends MessageOut { family_name: string; parent_name: string | null; error?: string | null }
-
-export const fetchAllMessages = (q: { family_id?: string; parent_id?: string; direction?: string; day?: string; offset?: number }) => {
-  const p = new URLSearchParams({ limit: "100" });
-  for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
-  return authFetch<{ messages: MessageRow[]; has_more: boolean }>(`/api/admin/messages?${p}`);
-};
-
 export const fetchParentConversation = (parentId: string, before?: string, day?: string) =>
   authFetch<ConversationOut>(`/api/admin/parents/${parentId}/conversation${convoQuery(before, day)}`);
 

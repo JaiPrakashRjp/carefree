@@ -800,26 +800,23 @@
   .side-toggle { display: none; }
 }
 
-/* ── All conversations: every message across families in one table ── */
-.allmsg { display: flex; flex-direction: column; gap: 14px; max-width: 1400px; margin: 0 auto; }
-.allmsg-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.allmsg-filters .select { width: auto; min-width: 170px; }
-.allmsg-day { min-width: 150px; }
-.allmsg-refresh { margin-left: auto; }
-.allmsg-empty { padding: 28px 18px; color: var(--muted); text-align: center; margin: 0; }
-.allmsg-table { font-variant-numeric: tabular-nums; }
-.allmsg-table th, .allmsg-table td { padding: 10px 14px; vertical-align: top; }
-.allmsg-table tr.click { cursor: pointer; }
-.allmsg-table tr.click:hover td { background: var(--sage-50); }
-.allmsg-table td small { color: var(--muted); }
-.allmsg-text { min-width: 260px; max-width: 520px; font-size: 13.5px; color: var(--ink-2); white-space: pre-wrap; word-break: break-word; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-.allmsg-dir { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; }
-.allmsg-dir.in { color: var(--forest-900); }
-.allmsg-dir.out { color: var(--sage-600); }
-.allmsg-kind { display: inline-flex; align-items: center; gap: 3px; }
-.allmsg-table .pill { gap: 3px; text-transform: capitalize; }
+/* ── All conversations: the family list as a table ── */
+.ftable { display: flex; flex-direction: column; gap: 14px; max-width: 1200px; margin: 0 auto; }
+.ftable-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.ftable-search { position: relative; flex: 0 1 360px; display: flex; align-items: center; }
+.ftable-search svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
+.ftable-search .input { padding-left: 36px; }
+.ftable-empty { padding: 28px 18px; color: var(--muted); text-align: center; margin: 0; }
+.ftable-table th, .ftable-table td { padding: 12px 16px; border-bottom: 0; }
+.ftable-table tbody tr.ftable-first td { border-top: 1px solid var(--line); }
+.ftable-table tbody tr.ftable-first:first-child td { border-top: 0; }
+.ftable-family { vertical-align: top !important; cursor: pointer; min-width: 200px; background: var(--sage-50); }
+.ftable-family:hover { background: var(--sage-100); }
+.ftable-fname { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.ftable-family small, .ftable-sub { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.ftable-table tr.click td:not(.ftable-family) { cursor: pointer; }
+.ftable-table tr.click:hover td:not(.ftable-family) { background: var(--sage-50); }
 
 @media (max-width: 560px) {
-  .allmsg-filters .select, .allmsg-day { flex: 1 1 100%; }
-  .allmsg-refresh { margin-left: 0; }
+  .ftable-search { flex: 1 1 100%; }
 }
