@@ -52,6 +52,18 @@ class ConversationOut(BaseModel):
     has_more: bool
 
 
+class MessageRow(MessageOut):
+    """A message in the all-families table, with who it belongs to."""
+
+    family_name: str
+    parent_name: str | None
+
+
+class MessageTable(BaseModel):
+    messages: list[MessageRow]  # newest first
+    has_more: bool
+
+
 class ConversationDay(BaseModel):
     day: date
     count: int

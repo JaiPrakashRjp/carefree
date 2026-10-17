@@ -52,6 +52,11 @@ class AIService:
             raise AIError("GEMINI_API_KEY is not set in .env")
         return genai.Client(api_key=settings.gemini_api_key)
 
+    @cached_property
+    def _vertex(self) -> genai.Client | None:
+        """The same models through Google Cloud (Vertex AI), paid from Google Cloud credits. None when not set up."""
+        return genai.Client(vertexai=True, api_key=settings.vertex_api_key) if settings.vertex_api_key else None
+
     # ── low level ──────────────────────────────────────────────
 
     @staticmethod
@@ -77,13 +82,24 @@ class AIService:
         raise AIError(f"All Gemini models unavailable: {last}") from last
 
     def _generate(self, model: str, contents, config: types.GenerateContentConfig, purpose: str):
-        """One Gemini call; its tokens, time and cost are recorded (see usage_service)."""
+        """One Gemini call; its tokens, time and cost are recorded (see usage_service).
+
+        With VERTEX_API_KEY set, Vertex AI is tried first. If it fails for ANY reason (account restricted, quota,
+        busy, model not available there) the same call goes through GEMINI_API_KEY, so a parent never notices.
+        """
+        if self._vertex is not None:
+            started = time.perf_counter()
+            try:
+                resp = self._vertex.models.generate_content(model=model, contents=contents, config=config)
+            except Exception as exc:
+                log.warning("Vertex AI failed for %s (%s); using the Gemini API key instead", model, exc)
+                _alert_vertex_fallback(model, exc)
+            else:
+                _safe_record(resp, model, purpose, started, route="vertex")
+                return resp
         started = time.perf_counter()
         resp = self._client.models.generate_content(model=model, contents=contents, config=config)
-        try:
-            _record_usage(resp, model, purpose, int((time.perf_counter() - started) * 1000))
-        except Exception:
-            log.exception("Could not record AI usage")
+        _safe_record(resp, model, purpose, started, route="api")
         return resp
 
     def _text_models(self) -> list[str]:
@@ -225,8 +241,34 @@ class AIService:
         return self._with_fallback([settings.gemini_tts_model, settings.gemini_fallback_tts_model], call)
 
 
-def _record_usage(resp, model: str, purpose: str, duration_ms: int) -> None:
-    """Token counts from Gemini's usage_metadata. Voice notes from parents are billed as audio input."""
+VERTEX_ALERT_EVERY = 3600  # seconds: at most one "Vertex AI failed" WhatsApp to the founder per hour
+_last_vertex_alert = 0.0
+
+
+def _alert_vertex_fallback(model: str, exc: Exception) -> None:
+    """Tell the founder (at most hourly) that calls are going through the paid Gemini key instead of Vertex credits."""
+    global _last_vertex_alert
+    if time.monotonic() - _last_vertex_alert < VERTEX_ALERT_EVERY:
+        return
+    _last_vertex_alert = time.monotonic()
+    from app.services.monitoring_service import notify_admin  # local import: monitoring imports WhatsApp
+
+    notify_admin(
+        f"Vertex AI failed for {model}, so AI calls are using the Gemini API key (paid) instead of Google Cloud "
+        f"credits. Parents are not affected. Check Google Cloud billing / the Vertex key. Error: {str(exc)[:300]}"
+    )
+
+
+def _safe_record(resp, model: str, purpose: str, started: float, route: str) -> None:
+    try:
+        _record_usage(resp, model, purpose, int((time.perf_counter() - started) * 1000), route)
+    except Exception:
+        log.exception("Could not record AI usage")
+
+
+def _record_usage(resp, model: str, purpose: str, duration_ms: int, route: str = "api") -> None:
+    """Token counts from Gemini's usage_metadata. Voice notes from parents are billed as audio input.
+    Calls through Vertex AI are marked "· vertex" after the model name, so the AI usage page shows the route."""
     meta = resp.usage_metadata
     prompt_tokens = (meta.prompt_token_count or 0) if meta else 0
     audio_in = sum(
@@ -244,7 +286,7 @@ def _record_usage(resp, model: str, purpose: str, duration_ms: int) -> None:
             pass
     usage_service.record(
         purpose=purpose,
-        model=(resp.model_version or model).removeprefix("models/"),
+        model=(resp.model_version or model).removeprefix("models/") + (" · vertex" if route == "vertex" else ""),
         text_in=max(prompt_tokens - audio_in, 0),
         audio_in=audio_in,
         out=answer + thinking,

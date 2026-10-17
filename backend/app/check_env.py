@@ -37,6 +37,8 @@ def main() -> None:
             print(f"  {'OK     ' if ok else 'MISSING'}  {env_name}")
     ffmpeg = shutil.which(settings.ffmpeg_path)
     print(f"\nVoice notes\n  {'OK     ' if ffmpeg else 'MISSING'}  ffmpeg ({settings.ffmpeg_path})")
+    vertex = "ON (Vertex AI first, Gemini key as backup)" if settings.vertex_api_key else "off (Gemini key only)"
+    print(f"\nOptional\n  VERTEX_API_KEY: {vertex}")
     print(f"\n{missing} setting(s) missing." if missing else "\nAll settings present.")
 
 

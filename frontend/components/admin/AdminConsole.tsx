@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, RefreshCw, Send, Shield, UserCog, Users } from "lucide-react";
+import { Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, RefreshCw, Send, Shield, Table, UserCog, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
@@ -14,6 +14,7 @@ import {
   fetchFamilyDays,
   fetchParentDays,
   type ConversationDay,
+  type MessageRow,
   resendInvites,
 } from "@/lib/adminApi";
 import { AuthError, clearToken, fetchMe, getToken, ROLE_LABEL, type StaffUser } from "@/lib/auth";
@@ -23,6 +24,7 @@ import { dayLabel } from "@/lib/days";
 import { FamilyDetails } from "./FamilyDetails";
 import { TeamPanel } from "./TeamPanel";
 import { UsagePanel } from "./UsagePanel";
+import { AllMessagesPanel } from "./AllMessagesPanel";
 import { inr, tokens, usd } from "@/lib/money";
 
 const COLLAPSE_KEY = "parentvox_admin_sidebar_collapsed";
@@ -30,7 +32,7 @@ const COLLAPSE_KEY = "parentvox_admin_sidebar_collapsed";
 const STATUS_PILL = { active: "pill-green", awaiting_consent: "pill-orange", stopped: "pill-sage" } as const;
 const STATUS_TEXT = { active: "Active", awaiting_consent: "Awaiting consent", stopped: "Stopped" } as const;
 
-type Tab = "conversations" | "usage" | "team" | "account";
+type Tab = "conversations" | "all" | "usage" | "team" | "account";
 type Selection = { type: "parent"; id: string } | { type: "family"; id: string };
 
 export function AdminConsole() {
@@ -157,6 +159,14 @@ export function AdminConsole() {
     loadConversation();
   }, [loadConversation]);
 
+  /** From the all-messages table: open that parent's (or family's) conversation on the message's day. */
+  const openMessage = (m: MessageRow) => {
+    setSelected(m.parent_id ? { type: "parent", id: m.parent_id } : { type: "family", id: m.family_id });
+    setDay(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(m.created_at)));
+    setView("conversation");
+    setTab("conversations");
+  };
+
   if (!me) {
     return (
       <main className="frame admin-login">
@@ -172,6 +182,7 @@ export function AdminConsole() {
 
   const tabs: { id: Tab; label: string; icon: typeof Users; show: boolean }[] = [
     { id: "conversations", label: "Conversations", icon: MessagesSquare, show: true },
+    { id: "all", label: "All conversations", icon: Table, show: true },
     { id: "usage", label: "AI usage", icon: Coins, show: true },
     { id: "team", label: "Team", icon: Shield, show: me.role === "super_admin" },
     { id: "account", label: "My account", icon: UserCog, show: true },
@@ -345,6 +356,20 @@ export function AdminConsole() {
                   Load older messages
                 </button>
               )}
+            </div>
+          </>
+        )}
+
+        {tab === "all" && (
+          <>
+            <header className="wizard-head">
+              <div>
+                <h1>All conversations</h1>
+                <p>Every WhatsApp message across all families, newest first. Tap a row to open that conversation.</p>
+              </div>
+            </header>
+            <div className="wizard-body">
+              <AllMessagesPanel families={families} onOpen={openMessage} onAuthError={onAuthError} />
             </div>
           </>
         )}

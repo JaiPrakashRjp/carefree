@@ -799,3 +799,27 @@
 @media (max-width: 960px) {
   .side-toggle { display: none; }
 }
+
+/* ── All conversations: every message across families in one table ── */
+.allmsg { display: flex; flex-direction: column; gap: 14px; max-width: 1400px; margin: 0 auto; }
+.allmsg-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.allmsg-filters .select { width: auto; min-width: 170px; }
+.allmsg-day { min-width: 150px; }
+.allmsg-refresh { margin-left: auto; }
+.allmsg-empty { padding: 28px 18px; color: var(--muted); text-align: center; margin: 0; }
+.allmsg-table { font-variant-numeric: tabular-nums; }
+.allmsg-table th, .allmsg-table td { padding: 10px 14px; vertical-align: top; }
+.allmsg-table tr.click { cursor: pointer; }
+.allmsg-table tr.click:hover td { background: var(--sage-50); }
+.allmsg-table td small { color: var(--muted); }
+.allmsg-text { min-width: 260px; max-width: 520px; font-size: 13.5px; color: var(--ink-2); white-space: pre-wrap; word-break: break-word; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.allmsg-dir { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; }
+.allmsg-dir.in { color: var(--forest-900); }
+.allmsg-dir.out { color: var(--sage-600); }
+.allmsg-kind { display: inline-flex; align-items: center; gap: 3px; }
+.allmsg-table .pill { gap: 3px; text-transform: capitalize; }
+
+@media (max-width: 560px) {
+  .allmsg-filters .select, .allmsg-day { flex: 1 1 100%; }
+  .allmsg-refresh { margin-left: 0; }
+}

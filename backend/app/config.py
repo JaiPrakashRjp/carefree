@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     gemini_live_model: str = "gemini-3.8-live"
     gemini_tts_voice: str = "Kore"
     gemini_thinking_level: str = "low"  # low | high | "" (model default)
+    vertex_api_key: str = ""  # optional: Gemini through Google Cloud (Vertex AI) first, GEMINI_API_KEY as automatic backup
     usd_to_inr: float = 95.0  # fallback only: the live rate is fetched automatically (fx_service); prices per model are in app/pricing.py
 
     # WhatsApp Cloud API

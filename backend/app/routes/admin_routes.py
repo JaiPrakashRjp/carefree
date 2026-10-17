@@ -15,7 +15,9 @@ from app.db import get_session
 from app.models import Family, Message, Parent
 from app.routes.deps import any_staff
 from app.routes.usage_routes import ai_call_out
-from app.schemas.conversation import ConversationDay, ConversationOut, FamilyOut, MessageOut, ParentBrief
+from app.schemas.conversation import (
+    ConversationDay, ConversationOut, FamilyOut, MessageOut, MessageRow, MessageTable, ParentBrief,
+)
 from app.services import signup_service
 
 log = logging.getLogger(__name__)
@@ -62,6 +64,40 @@ def list_families() -> list[FamilyOut]:
     with get_session() as session:
         families = session.scalars(select(Family).order_by(Family.created_at.desc()))
         return [_family_out(f) for f in families]
+
+
+@router.get("/messages", response_model=MessageTable)
+def all_messages(
+    family_id: uuid.UUID | None = Query(default=None),
+    parent_id: uuid.UUID | None = Query(default=None),
+    direction: str | None = Query(default=None, pattern="^(inbound|outbound)$"),
+    day: date | None = DAY_QUERY,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+) -> MessageTable:
+    """Every WhatsApp message across all families, newest first (the "All conversations" table)."""
+    start, end = _day_range(day)
+    with get_session() as session:
+        rows = MessageDAO(session).search(
+            family_id=family_id, parent_id=parent_id, direction=direction,
+            start=start, end=end, limit=limit + 1, offset=offset,
+        )
+        page = rows[:limit]
+        family_ids = {m.family_id for m in page}
+        parent_ids = {m.parent_id for m in page if m.parent_id}
+        families = {f.id: f.child_name for f in session.scalars(select(Family).where(Family.id.in_(family_ids)))} if family_ids else {}
+        parents = {p.id: p.call_name for p in session.scalars(select(Parent).where(Parent.id.in_(parent_ids)))} if parent_ids else {}
+        return MessageTable(
+            messages=[
+                MessageRow(
+                    **m.model_dump(),
+                    family_name=families.get(m.family_id, "?"),
+                    parent_name=parents.get(m.parent_id) if m.parent_id else None,
+                )
+                for m in _messages_out(session, page)
+            ],
+            has_more=len(rows) > limit,
+        )
 
 
 @router.get("/families/{family_id}/conversation", response_model=ConversationOut)

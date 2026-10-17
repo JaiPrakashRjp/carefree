@@ -81,6 +81,32 @@ class MessageDAO(BaseDAO[Message]):
         rows.reverse()
         return rows
 
+    def search(
+        self,
+        *,
+        family_id: uuid.UUID | None = None,
+        parent_id: uuid.UUID | None = None,
+        direction: str | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[Message]:
+        """Every message across all families (staff table), newest first, with optional filters."""
+        stmt = select(Message)
+        if family_id is not None:
+            stmt = stmt.where(Message.family_id == family_id)
+        if parent_id is not None:
+            stmt = stmt.where(Message.parent_id == parent_id)
+        if direction is not None:
+            stmt = stmt.where(Message.direction == direction)
+        if start is not None:
+            stmt = stmt.where(Message.created_at >= start)
+        if end is not None:
+            stmt = stmt.where(Message.created_at < end)
+        stmt = stmt.order_by(Message.created_at.desc(), Message.id).offset(offset).limit(limit)
+        return list(self.session.scalars(stmt))
+
     def days(
         self, *, tz: str, family_id: uuid.UUID | None = None, parent_id: uuid.UUID | None = None, limit: int = 90
     ) -> list[tuple[date, int]]:

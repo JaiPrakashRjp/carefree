@@ -1,14 +1,14 @@
 "use client";
 
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Linkedin, Mail } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Instagram, Linkedin, Mail } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/shadcn/accordion";
 import { Button } from "@/components/shadcn/button";
 import { appHref } from "@/lib/appUrl";
 import { LANGUAGES } from "@/lib/constants";
-import { CONTACT_EMAIL, Container, Eyebrow, LINKEDIN_URL, PRIVACY_URL, Reveal, TERMS_URL } from "./shared";
+import { CONTACT_EMAIL, Container, Eyebrow, INSTAGRAM_URL, LINKEDIN_URL, PRIVACY_URL, Reveal, TERMS_URL } from "./shared";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -179,22 +179,30 @@ export function SiteFooter() {
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/55">
               Daily WhatsApp check-ins for parents living alone, in their own language.
             </p>
-            <a
-              href={LINKEDIN_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="ParentVox on LinkedIn"
-              className="mt-5 inline-grid size-10 place-items-center rounded-full border border-white/15 text-white/80 transition-colors hover:bg-white hover:text-primary"
-            >
-              <Linkedin className="size-4" />
-            </a>
+            <div className="mt-5 flex gap-2.5">
+              {([
+                [LINKEDIN_URL, "ParentVox on LinkedIn", Linkedin],
+                [INSTAGRAM_URL, "ParentVox on Instagram", Instagram],
+              ] as const).map(([href, label, Icon]) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="inline-grid size-10 place-items-center rounded-full border border-white/15 text-white/80 transition-colors hover:bg-white hover:text-primary"
+                >
+                  <Icon className="size-4" />
+                </a>
+              ))}
+            </div>
           </div>
           <FooterCol title="Product" links={[["How it works", "#how"], ["Features", "#features"], ["Safety", "#safety"], ["FAQ", "#faq"]]} />
           <FooterCol title="Account" links={[["Sign up a parent", appHref("/signup")], ["Log in", appHref("/login")]]} />
           <FooterCol
             className="col-span-2 md:col-span-1"
             title="Company"
-            links={[[CONTACT_EMAIL, `mailto:${CONTACT_EMAIL}`], ["LinkedIn", LINKEDIN_URL, true], ["Privacy policy", PRIVACY_URL], ["Terms of service", TERMS_URL]]}
+            links={[[CONTACT_EMAIL, `mailto:${CONTACT_EMAIL}`], ["LinkedIn", LINKEDIN_URL, true], ["Instagram", INSTAGRAM_URL, true], ["Privacy policy", PRIVACY_URL], ["Terms of service", TERMS_URL]]}
           />
         </div>
 

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 export const CONTACT_EMAIL = "haricharan@parentvox.in";
 export const LINKEDIN_URL = "https://www.linkedin.com/in/parentvox/";
+export const INSTAGRAM_URL = "https://www.instagram.com/parentvox.in/";
 export const PRIVACY_URL = `${API_URL}/privacy`;
 export const TERMS_URL = `${API_URL}/terms`;
 

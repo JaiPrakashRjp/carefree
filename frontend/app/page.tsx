@@ -18,7 +18,7 @@ const ORGANIZATION = {
   url: "https://parentvox.in",
   logo: "https://parentvox.in/brand/parentvox-logo.png",
   email: "haricharan@parentvox.in",
-  sameAs: ["https://www.linkedin.com/in/parentvox/"],
+  sameAs: ["https://www.linkedin.com/in/parentvox/", "https://www.instagram.com/parentvox.in/"],
   description:
     "Daily WhatsApp check-ins, medicine reminders and family alerts for elderly parents, in 11 Indian languages.",
 };
