@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, RefreshCw, Send, Shield, Table, UserCog, Users } from "lucide-react";
+import { ArrowLeft, Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, RefreshCw, Send, Shield, Table, UserCog } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
@@ -28,16 +28,13 @@ import { inr, tokens, usd } from "@/lib/money";
 
 const COLLAPSE_KEY = "parentvox_admin_sidebar_collapsed";
 
-const STATUS_PILL = { active: "pill-green", awaiting_consent: "pill-orange", stopped: "pill-sage" } as const;
-const STATUS_TEXT = { active: "Active", awaiting_consent: "Awaiting consent", stopped: "Stopped" } as const;
-
-type Tab = "conversations" | "all" | "usage" | "team" | "account";
+type Tab = "all" | "usage" | "team" | "account";
 type Selection = { type: "parent"; id: string } | { type: "family"; id: string };
 
 export function AdminConsole() {
   const router = useRouter();
   const [me, setMe] = useState<StaffUser | null>(null);
-  const [tab, setTab] = useState<Tab>("conversations");
+  const [tab, setTab] = useState<Tab>("all");
   const [families, setFamilies] = useState<FamilyOut[]>([]);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [convo, setConvo] = useState<ConversationOut | null>(null);
@@ -158,12 +155,23 @@ export function AdminConsole() {
     loadConversation();
   }, [loadConversation]);
 
-  /** From the families table: open that parent's (or the whole family's) conversation. */
+  /** From the families table: open that parent's (or the whole family's) conversation on the same page. */
   const openFromTable = (s: Selection) => {
+    setConvo(null);
+    setDays([]);
+    setNotice(null);
     setSelected(s);
     setDay("");
     setView("conversation");
-    setTab("conversations");
+  };
+
+  /** Back to the families table. */
+  const backToTable = () => {
+    setSelected(null);
+    setConvo(null);
+    setDays([]);
+    setNotice(null);
+    setError(null);
   };
 
   if (!me) {
@@ -179,8 +187,7 @@ export function AdminConsole() {
       ? selected.id
       : families.find((f) => f.parents.some((p) => p.id === selected?.id))?.id;
 
-  const tabs: { id: Tab; label: string; icon: typeof Users; show: boolean }[] = [
-    { id: "conversations", label: "Conversations", icon: MessagesSquare, show: true },
+  const tabs: { id: Tab; label: string; icon: typeof Table; show: boolean }[] = [
     { id: "all", label: "All conversations", icon: Table, show: true },
     { id: "usage", label: "AI usage", icon: Coins, show: true },
     { id: "team", label: "Team", icon: Shield, show: me.role === "super_admin" },
@@ -195,7 +202,7 @@ export function AdminConsole() {
     ? convo.parent
       ? `${convo.parent.call_name} · ${convo.parent.name}`
       : `${convo.family.child_name}'s family (everything)`
-    : "Select a parent";
+    : "Loading…";
 
   return (
     <main className="frame">
@@ -217,7 +224,7 @@ export function AdminConsole() {
             .filter((t) => t.show)
             .map((t) => (
               <li key={t.id}>
-                <button className={`side-step tab-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)} title={collapsed ? t.label : undefined}>
+                <button className={`side-step tab-btn ${tab === t.id ? "active" : ""}`} onClick={() => { if (t.id === "all") backToTable(); setTab(t.id); }} title={collapsed ? t.label : undefined}>
                   {tab === t.id && <motion.span layoutId="admin-tab" className="active-bg" />}
                   <t.icon size={18} />
                   <span>{t.label}</span>
@@ -225,46 +232,6 @@ export function AdminConsole() {
               </li>
             ))}
         </ul>
-
-        {tab === "conversations" && (
-          <>
-            <div className="side-head">
-              <span>Families ({families.length})</span>
-              <button className="icon-ghost" onClick={loadFamilies} aria-label="Refresh families">
-                <RefreshCw size={14} />
-              </button>
-            </div>
-            <div className="family-list">
-              {families.length === 0 && <p className="side-foot">No sign-ups yet.</p>}
-              {families.map((f) => (
-                <div key={f.id} className="family-item">
-                  <button
-                    className={`family-name ${selected?.type === "family" && selected.id === f.id ? "on" : ""}`}
-                    onClick={() => { setSelected({ type: "family", id: f.id }); setDay(""); }}
-                  >
-                    <Users size={14} /> <span className="family-label">{f.child_name} <small>({f.country})</small></span>
-                  </button>
-                  {f.parents.map((p) => {
-                    const on = selected?.type === "parent" && selected.id === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        className={`side-step parent-item ${on ? "active" : ""}`}
-                        onClick={() => { setSelected({ type: "parent", id: p.id }); setDay(""); }}
-                        title={collapsed ? `${p.call_name} · ${f.child_name}'s family · ${STATUS_TEXT[p.status]}` : undefined}
-                      >
-                        {on && <motion.span layoutId="admin-active" className="active-bg" />}
-                        <span className={`side-initial status-${p.status}`}>{p.call_name.slice(0, 1).toUpperCase()}</span>
-                        <span className="parent-name">{p.call_name}</span>
-                        <span className={`pill ${STATUS_PILL[p.status]}`}>{STATUS_TEXT[p.status]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </>
-        )}
 
         <div className="me-card" title={collapsed ? `${me.name} · ${me.email} · ${ROLE_LABEL[me.role]}` : undefined}>
           <div className="me-text">
@@ -279,10 +246,13 @@ export function AdminConsole() {
       </aside>
 
       <section className="wizard">
-        {tab === "conversations" && (
+        {tab === "all" && selected && (
           <>
             <header className="wizard-head">
               <div>
+                <button className="btn btn-ghost btn-sm back-link" onClick={backToTable}>
+                  <ArrowLeft size={15} /> All families
+                </button>
                 <h1>{title}</h1>
                 {convo && (
                   <p>
@@ -331,8 +301,7 @@ export function AdminConsole() {
             <div className="wizard-body convo-body">
               {error && <div className="notice error">{error}</div>}
               {notice && <div className="notice sage" style={{ marginBottom: 16 }}>{notice}</div>}
-              {!selected && <p className="empty">Choose a family or parent on the left to see their conversation and details.</p>}
-              {selected && view === "details" && selectedFamilyId && (
+              {view === "details" && selectedFamilyId && (
                 <FamilyDetails
                   familyId={selectedFamilyId}
                   focusParentId={selected.type === "parent" ? selected.id : undefined}
@@ -359,7 +328,7 @@ export function AdminConsole() {
           </>
         )}
 
-        {tab === "all" && (
+        {tab === "all" && !selected && (
           <>
             <header className="wizard-head">
               <div>
