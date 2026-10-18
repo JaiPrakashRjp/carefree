@@ -7,7 +7,9 @@ import { Brand } from "@/components/ui/Brand";
 import { ApiError, submitSignup } from "@/lib/api";
 import { canonicalZone, countryByCode, countryForZone } from "@/lib/countries";
 import type { SignupForm } from "@/lib/types";
-import { type Errors, normalise, validateStep } from "@/lib/validation";
+import { allParents, newParentBundle, PARENT_STEPS, parentCount, parentLabel, parentView, withParentView } from "@/lib/parents";
+import { type Errors, normalise, validateParentStep, validateStep } from "@/lib/validation";
+import { ParentTabs } from "./ParentTabs";
 import { newContact, StepContacts } from "./StepContacts";
 import { StepHealth } from "./StepHealth";
 import { newMedicine, StepMedicines } from "./StepMedicines";
@@ -34,6 +36,7 @@ const initialForm = (): SignupForm => ({
   },
   health: { conditions: [], other_conditions: "", hospital_name: "", hospital_phone: "" },
   medicines: [newMedicine()],
+  more_parents: [],
   contacts: [newContact(), newContact()],
   consent: { parent_agrees: false, not_medical_advice: false },
 });
@@ -41,6 +44,7 @@ const initialForm = (): SignupForm => ({
 export function SignupWizard() {
   const [form, setForm] = useState<SignupForm>(initialForm);
   const [step, setStep] = useState(0);
+  const [pi, setPi] = useState(0); // which parent the per-parent steps are showing
   const [direction, setDirection] = useState(1);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -68,13 +72,27 @@ export function SignupWizard() {
     setErrors({});
     setServerError(null);
     setStep(to);
+    setPi(0);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const next = async () => {
-    const found = validateStep(step, form);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (PARENT_STEPS.includes(step)) {
+      // Check every parent; jump to the first one with a problem.
+      for (let i = 0; i < parentCount(form); i++) {
+        const found = validateParentStep(step, form, i);
+        if (Object.keys(found).length > 0) {
+          setPi(i);
+          setErrors(found);
+          return;
+        }
+      }
+      setErrors({});
+    } else {
+      const found = validateStep(step, form);
+      setErrors(found);
+      if (Object.keys(found).length > 0) return;
+    }
     if (!isLast) return go(step + 1);
 
     setSubmitting(true);
@@ -89,7 +107,28 @@ export function SignupWizard() {
     }
   };
 
-  const { title, sub, Component } = STEPS[step];
+  const { sub, Component } = STEPS[step];
+  const several = parentCount(form) > 1;
+  const title = step === 1 && several ? "Your parents" : STEPS[step].title;
+  const perParent = PARENT_STEPS.includes(step);
+  const active = Math.min(pi, parentCount(form) - 1);
+
+  // Per-parent steps see one parent at a time; their edits go back to that parent.
+  const stepForm = perParent ? parentView(form, active) : form;
+  const stepUpdate = perParent
+    ? (fn: (draft: SignupForm) => SignupForm) => setForm((f) => withParentView(f, active, fn(parentView(f, active))))
+    : update;
+
+  const addParent = () => {
+    setForm((f) => ({ ...f, more_parents: [...f.more_parents, newParentBundle(f, newMedicine)] }));
+    setPi(parentCount(form));
+    setErrors({});
+  };
+  const removeParent = (i: number) => {
+    setForm((f) => ({ ...f, more_parents: f.more_parents.filter((_, j) => j !== i - 1) }));
+    setPi(0);
+    setErrors({});
+  };
 
   return (
     <main className="frame">
@@ -140,7 +179,22 @@ export function SignupWizard() {
                   exit={{ opacity: 0, x: direction * -40 }}
                   transition={{ duration: 0.28, ease: "easeOut" }}
                 >
-                  <Component form={form} update={update} errors={errors} />
+                  {perParent && (step === 1 || several) && (
+                    <ParentTabs
+                      form={form}
+                      active={active}
+                      canAdd={step === 1}
+                      onPick={(i) => { setPi(i); setErrors({}); }}
+                      onAdd={addParent}
+                      onRemove={removeParent}
+                    />
+                  )}
+                  {perParent && several && (
+                    <p className="ptab-for">
+                      {step === 1 ? "Details for" : step === 2 ? "Health of" : "Medicines for"} <strong>{parentLabel(allParents(form)[active], active)}</strong>
+                    </p>
+                  )}
+                  <Component key={perParent ? `p${active}` : "all"} form={stepForm} update={stepUpdate} errors={errors} />
                 </motion.div>
               </AnimatePresence>
               {serverError && (

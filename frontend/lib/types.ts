@@ -67,11 +67,20 @@ export interface ConsentForm {
   not_medical_advice: boolean;
 }
 
-export interface SignupForm {
-  child: ChildForm;
+/** One more parent in the same sign-up (e.g. Appa after Amma), with their own health and medicines. */
+export interface ParentBundleForm {
+  key: string; // client-only
   parent: ParentForm;
   health: HealthForm;
   medicines: MedicineForm[];
+}
+
+export interface SignupForm {
+  child: ChildForm;
+  parent: ParentForm; // the first parent
+  health: HealthForm;
+  medicines: MedicineForm[];
+  more_parents: ParentBundleForm[];
   contacts: ContactForm[];
   consent: ConsentForm;
 }
@@ -79,5 +88,6 @@ export interface SignupForm {
 export interface SignupResponse {
   family_id: string;
   parent_id: string;
+  parent_ids: string[];
   message: string;
 }

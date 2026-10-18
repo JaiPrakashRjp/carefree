@@ -1,5 +1,6 @@
 import { isValidPhoneNumber } from "libphonenumber-js";
-import type { SignupForm } from "./types";
+import { allParents, parentLabel, parentView } from "./parents";
+import type { MedicineForm, SignupForm } from "./types";
 
 const E164 = /^\+[1-9]\d{7,14}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -70,6 +71,20 @@ export function validateStep(step: number, f: SignupForm): Errors {
   return e;
 }
 
+/** Checks for one parent's step (Your parent, Health, Medicines), plus "each parent has their own number". */
+export function validateParentStep(step: number, f: SignupForm, i: number): Errors {
+  const e = validateStep(step, parentView(f, i));
+  if (step !== 1 || e["parent.whatsapp"]) return e;
+  const parents = allParents(f);
+  const mine = cleanPhone(parents[i].whatsapp);
+  const twin = parents.findIndex((p, j) => j < i && cleanPhone(p.whatsapp) === mine);
+  if (twin >= 0) e["parent.whatsapp"] = `Same number as ${parentLabel(parents[twin], twin)}. Each parent needs their own WhatsApp.`;
+  return e;
+}
+
+const cleanMedicines = (meds: MedicineForm[]) =>
+  meds.filter((m) => m.name.trim()).map((m) => ({ ...m, name: m.name.trim(), dose: m.dose.trim(), times: m.times.filter(Boolean) }));
+
 /** Normalise phone fields before sending. */
 export function normalise(f: SignupForm): SignupForm {
   return {
@@ -77,9 +92,13 @@ export function normalise(f: SignupForm): SignupForm {
     child: { ...f.child, whatsapp: cleanPhone(f.child.whatsapp), email: f.child.email.trim().toLowerCase() },
     parent: { ...f.parent, whatsapp: cleanPhone(f.parent.whatsapp) },
     health: { ...f.health, hospital_phone: cleanPhone(f.health.hospital_phone) },
-    medicines: f.medicines
-      .filter((m) => m.name.trim())
-      .map((m) => ({ ...m, name: m.name.trim(), dose: m.dose.trim(), times: m.times.filter(Boolean) })),
+    medicines: cleanMedicines(f.medicines),
+    more_parents: f.more_parents.map((b) => ({
+      ...b,
+      parent: { ...b.parent, whatsapp: cleanPhone(b.parent.whatsapp) },
+      health: { ...b.health, hospital_phone: cleanPhone(b.health.hospital_phone) },
+      medicines: cleanMedicines(b.medicines),
+    })),
     contacts: f.contacts.map((c) => ({ ...c, phone: cleanPhone(c.phone) })),
   };
 }

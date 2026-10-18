@@ -24,9 +24,12 @@ class SignupError(ValueError):
 def register(req: SignupRequest) -> SignupResponse:
     with get_session() as session:
         families, parents = FamilyDAO(session), ParentDAO(session)
+        bundles = req.bundles()
 
-        if parents.get_by_whatsapp(req.parent.whatsapp):
-            raise SignupError("This parent's WhatsApp number is already registered.")
+        for b in bundles:
+            if parents.get_by_whatsapp(b.parent.whatsapp):
+                who = b.parent.call_name if len(bundles) > 1 else "This parent"
+                raise SignupError(f"{who}'s WhatsApp number is already registered.")
         email_owner = families.get_by_email(req.child.email)
         if email_owner is not None and email_owner.whatsapp != req.child.whatsapp:
             raise SignupError("This email is already used by another family. Log in instead.")
@@ -48,28 +51,31 @@ def register(req: SignupRequest) -> SignupResponse:
                 )
             )
 
-        parent = parents.add(
-            Parent(
-                family_id=family.id,
-                name=req.parent.name,
-                call_name=req.parent.call_name,
-                whatsapp=req.parent.whatsapp,
-                language=req.parent.language,
-                lives_with=req.parent.lives_with,
-                address=req.parent.address,
-                checkin_time=req.parent.checkin_time,
-                timezone=req.parent.timezone,
-                conditions=list(req.health.conditions),
-                other_conditions=req.health.other_conditions,
-                hospital_name=req.health.hospital_name,
-                hospital_phone=req.health.hospital_phone,
+        added: list[Parent] = []
+        for b in bundles:
+            parent = parents.add(
+                Parent(
+                    family_id=family.id,
+                    name=b.parent.name,
+                    call_name=b.parent.call_name,
+                    whatsapp=b.parent.whatsapp,
+                    language=b.parent.language,
+                    lives_with=b.parent.lives_with,
+                    address=b.parent.address,
+                    checkin_time=b.parent.checkin_time,
+                    timezone=b.parent.timezone,
+                    conditions=list(b.health.conditions),
+                    other_conditions=b.health.other_conditions,
+                    hospital_name=b.health.hospital_name,
+                    hospital_phone=b.health.hospital_phone,
+                )
             )
-        )
-        for med in req.medicines:
-            session.add(Medicine(
-                parent_id=parent.id, name=med.name.strip(), kind=med.kind, dose=med.dose,
-                times=list(med.times), critical=med.critical,
-            ))
+            for med in b.medicines:
+                session.add(Medicine(
+                    parent_id=parent.id, name=med.name.strip(), kind=med.kind, dose=med.dose,
+                    times=list(med.times), critical=med.critical,
+                ))
+            added.append(parent)
 
         existing = {c.phone for c in ContactDAO(session).list_for_family(family.id)}
         next_priority = len(existing) + 1
@@ -84,40 +90,51 @@ def register(req: SignupRequest) -> SignupResponse:
             )
             next_priority += 1
         session.flush()
-        family_id, parent_id = family.id, parent.id
-        log.info(
-            "Sign-up saved: family %s (%s, %s) → parent %s (%s, %s, %s), %d medicine(s), %d contact(s)",
-            family_id, req.child.email, req.child.whatsapp, parent_id, req.parent.whatsapp,
-            req.parent.language, req.parent.timezone, len(req.medicines), len(req.contacts),
-        )
+        family_id, parent_ids = family.id, [p.id for p in added]
+        for b, pid in zip(bundles, parent_ids):
+            log.info(
+                "Sign-up saved: family %s (%s, %s) → parent %s (%s, %s, %s), %d medicine(s), %d contact(s)",
+                family_id, req.child.email, req.child.whatsapp, pid, b.parent.whatsapp,
+                b.parent.language, b.parent.timezone, len(b.medicines), len(req.contacts),
+            )
 
-    notify_admin(f"🆕 New sign-up: {req.child.name} for {req.parent.name} ({req.parent.language})")
+    names = ", ".join(f"{b.parent.name} ({b.parent.language})" for b in bundles)
+    notify_admin(f"🆕 New sign-up: {req.child.name} for {names}")
     return SignupResponse(
         family_id=family_id,
-        parent_id=parent_id,
+        parent_id=parent_ids[0],
+        parent_ids=parent_ids,
         message="Registered. We are now asking your parent and emergency contacts for consent on WhatsApp.",
     )
 
 
-def onboard(parent_id: uuid.UUID) -> None:
-    """Runs in the background after sign-up: AI profile + consent messages. Never raises."""
+def joined_names(names: list[str]) -> str:
+    """"Amma", "Amma and Appa", "Amma, Appa and Ajji"."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def onboard(parent_ids: list[uuid.UUID]) -> None:
+    """Runs in the background after sign-up: AI profile + consent messages. Never raises.
+    With several parents the child gets one welcome and each contact one invite naming them all."""
     with get_session() as session:
-        parent = session.get(Parent, parent_id)
-        if parent is None:
+        added = [p for p in (session.get(Parent, pid) for pid in parent_ids) if p is not None]
+        if not added:
             return
-        send_child_welcome(session, parent)
-        profile_service.build_and_save(session, parent.family, parent)
-        send_invites(session, parent)
+        send_child_welcome(session, added[0], call_names=joined_names([p.call_name for p in added]))
+        for parent in added:
+            profile_service.build_and_save(session, parent.family, parent)
+        for i, parent in enumerate(added):
+            send_invites(session, parent, invite_contacts=i == 0, parent_names=joined_names([p.name for p in added]))
 
 
-def send_child_welcome(session: Session, parent: Parent) -> None:
+def send_child_welcome(session: Session, parent: Parent, call_names: str | None = None) -> None:
     """Welcome the child who signed up. Their "Yes" tap opens the 24h window, so later updates reach them."""
     try:
         convo.send_template(
             session,
             convo.child_party(parent),
             settings.wa_template_child_welcome,
-            [parent.family.child_name, parent.call_name],
+            [parent.family.child_name, call_names or parent.call_name],
             button_payloads=["child_welcome_yes"],
         )
     except Exception:
@@ -125,9 +142,12 @@ def send_child_welcome(session: Session, parent: Parent) -> None:
         notify_admin(f"Welcome message to {parent.family.child_name} ({parent.family.whatsapp}) could not be sent")
 
 
-def send_invites(session: Session, parent: Parent) -> dict[str, int]:
+def send_invites(
+    session: Session, parent: Parent, invite_contacts: bool = True, parent_names: str | None = None,
+) -> dict[str, int]:
     """Ask the parent for consent (if not given yet) and invite pending emergency contacts.
-    Safe to call again, e.g. after templates get approved. Returns counts of sent / failed messages."""
+    Safe to call again, e.g. after templates get approved. Returns counts of sent / failed messages.
+    `parent_names` replaces the parent's name in the contact invite when one sign-up added several parents."""
     family = parent.family
     result = {"sent": 0, "failed": 0}
 
@@ -148,14 +168,14 @@ def send_invites(session: Session, parent: Parent) -> dict[str, int]:
             button_payloads=["consent_yes", "consent_no"],
         ))
 
-    for contact in ContactDAO(session).list_for_family(family.id):
+    for contact in ContactDAO(session).list_for_family(family.id) if invite_contacts else []:
         if contact.consent_status != "pending":
             continue
         attempt(lambda contact=contact: convo.send_template(
             session,
             convo.contact_party(contact, parent),
             settings.wa_template_contact_invite,
-            [contact.name, family.child_name, parent.name],
+            [contact.name, family.child_name, parent_names or parent.name],
             button_payloads=["contact_yes"],
         ))
 

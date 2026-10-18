@@ -425,10 +425,20 @@
 .tz-fixed { color: var(--ink-2); background: var(--sage-50); }
 .time-pair { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
 .time-pair strong { color: var(--forest-900); }
-.med-times { display: grid; gap: 8px; }
-.med-time { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--sage-600); }
-.med-time .input { width: auto; min-width: 140px; }
+.med-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.med-remove { margin: 0 0 4px; }
+.med-times { display: grid; gap: 8px; max-width: 560px; }
+.med-time { display: grid; grid-template-columns: 170px 38px minmax(0, 1fr); align-items: center; gap: 10px; color: var(--sage-600); }
+.med-time .input { width: 100%; min-width: 0; }
 .med-time .time-pair { margin-top: 0; }
+.med-time-x { margin-top: 0; }
+.row-card > .toggle input { margin-left: 0; }
+@media (max-width: 560px) {
+  .med-top { grid-template-columns: minmax(0, 1fr) auto; }
+  .med-top .med-dose { grid-column: 1 / -1; grid-row: 2; }
+  .med-time { grid-template-columns: 160px 38px minmax(0, 1fr); gap: 4px 8px; }
+  .med-time .time-pair { grid-column: 1 / -1; padding-left: 4px; }
+}
 .add-time { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
 .login-card .login-alt { text-align: center; }
 .login-alt a { color: var(--sage-600); font-weight: 600; text-decoration: underline; }
@@ -821,3 +831,32 @@
   .ftable-search { flex: 1 1 100%; }
 }
 .back-link { margin: 0 0 6px -10px; padding: 4px 10px; font-size: 13px; color: var(--muted); }
+
+/* ── Sign-up: one tab per parent (Amma, Appa, + Add another parent) ── */
+.ptabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.ptab { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--card); border-radius: 999px; transition: border-color .15s, background .15s; }
+.ptab.on { border-color: var(--sage-500); background: var(--sage-100); box-shadow: 0 0 0 3px var(--sage-50); }
+.ptab-pick { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 7px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+.ptab-avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--forest-800); color: #fff; font-size: 12px; font-weight: 700; }
+.ptab-x { display: grid; place-items: center; width: 26px; height: 26px; margin-right: 5px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.ptab-x:hover { background: var(--danger-soft); color: var(--danger); }
+.ptab-add { gap: 6px; padding: 8px 16px; border-style: dashed; border-color: var(--sage-400); color: var(--sage-600); font: inherit; font-weight: 600; cursor: pointer; }
+.ptab-add:hover { background: var(--sage-50); }
+.ptab-for { margin: -6px 0 16px; color: var(--muted); font-size: 14px; }
+.ptab-for strong { color: var(--ink); }
+
+/* ── Family dashboard: all parents at a glance ── */
+.glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.glance-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1.5px solid var(--line); transition: border-color .15s, box-shadow .15s; }
+.glance-card:hover { border-color: var(--sage-400); }
+.glance-card.on { border-color: var(--sage-500); box-shadow: 0 0 0 4px var(--sage-100); }
+.glance-head { display: flex; align-items: center; gap: 12px; }
+.glance-head > div { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.glance-head strong { font-size: 17px; }
+.glance-head > div span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glance-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 14px; color: var(--ink-2); }
+.glance-card li { display: flex; gap: 8px; }
+.glance-card li.glance-alert { color: var(--danger); font-weight: 600; }
+.glance-title { margin: 4px 0 14px; font-size: 19px; }
+.glance-title small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.glance-avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--forest-800); color: #fff; font-size: 17px; font-weight: 700; flex-shrink: 0; }

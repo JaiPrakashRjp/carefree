@@ -7,7 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
 import type { FamilyDetail } from "@/lib/adminApi";
 import { FamilyAuthError, familyLogout, fetchMyFamily, getFamilyToken } from "@/lib/familyApi";
-import { ContactsCard, MedicinesCard, MessagesCard, MySettingsCard, Overview, ScheduleCard } from "./DashboardCards";
+import { joinNames } from "@/lib/parents";
+import { ContactsCard, MedicinesCard, MessagesCard, MySettingsCard, Overview, ParentsAtAGlance, ScheduleCard } from "./DashboardCards";
 
 export type FamilyTab = "overview" | "medicines" | "morning" | "contacts" | "messages" | "settings";
 
@@ -75,10 +76,13 @@ export function FamilyDashboard() {
   const parent = family.parents.find((p) => p.id === parentId) ?? family.parents[0];
   const cardProps = { family, onSaved: setFamily, onError };
   const first = family.child_name.split(" ")[0];
+  const several = family.parents.length > 1;
 
   const heading: Record<FamilyTab, { title: string; sub: string }> = parent
     ? {
-        overview: { title: `${parent.call_name} today`, sub: `${parent.name} · ${parent.language} · ${parent.whatsapp}` },
+        overview: several
+          ? { title: `${joinNames(family.parents.map((p) => p.call_name))} today`, sub: "Everyone at a glance. Tap a parent to see their full day below." }
+          : { title: `${parent.call_name} today`, sub: `${parent.name} · ${parent.language} · ${parent.whatsapp}` },
         medicines: { title: "Medicines", sub: `A reminder at each time, ${parent.call_name}'s time. One more after 30 minutes if not taken.` },
         morning: { title: "Good morning message", sub: `A warm voice note to ${parent.call_name} every day.` },
         contacts: { title: "Emergency contacts", sub: "Alerted in this order if you don't respond. New contacts get a WhatsApp invite to accept." },
@@ -161,6 +165,12 @@ export function FamilyDashboard() {
             <p className="empty">No parent on this account yet.</p>
           ) : (
             <motion.div key={`${tab}-${parent.id}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="fam-content">
+              {tab === "overview" && several && <ParentsAtAGlance family={family} selectedId={parent.id} onSelect={setParentId} />}
+              {tab === "overview" && several && (
+                <h2 className="glance-title">
+                  {parent.call_name}&apos;s day <small>{parent.name} · {parent.language} · {parent.whatsapp}</small>
+                </h2>
+              )}
               {tab === "overview" && <Overview family={family} parent={parent} onOpen={setTab} />}
               {tab === "medicines" && <MedicinesCard {...cardProps} parent={parent} />}
               {tab === "morning" && <ScheduleCard {...cardProps} parent={parent} />}

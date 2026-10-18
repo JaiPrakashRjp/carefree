@@ -18,5 +18,5 @@ def signup(req: SignupRequest, background: BackgroundTasks) -> SignupResponse:
         log.warning("Sign-up refused for %s / parent %s: %s", req.child.email, req.parent.whatsapp, exc)
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     # AI profile + consent messages happen after we respond, so the form feels instant.
-    background.add_task(signup_service.onboard, result.parent_id)
+    background.add_task(signup_service.onboard, result.parent_ids)
     return result

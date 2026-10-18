@@ -57,11 +57,14 @@ export function MedicineEditor({ medicines, onChange, parentTz, childTz, parentN
             transition={{ duration: 0.25 }}
             className="row-card"
           >
-            <div className="row-top">
+            <div className="med-top">
               <Field label={`Medicine ${i + 1}`}>
                 <Input value={m.name} onChange={(e) => patch(m.key, { name: e.target.value })} placeholder="e.g. Metformin 500mg" />
               </Field>
-              <button type="button" className="icon-btn" onClick={() => remove(m.key)} aria-label="Remove medicine">
+              <Field label="Dose (optional)" className="med-dose">
+                <Input value={m.dose} onChange={(e) => patch(m.key, { dose: e.target.value })} placeholder={DOSE_HINT[m.kind] ? `e.g. ${DOSE_HINT[m.kind]}` : "e.g. as advised"} />
+              </Field>
+              <button type="button" className="icon-btn med-remove" onClick={() => remove(m.key)} aria-label="Remove medicine" title="Remove medicine">
                 <Trash2 size={16} />
               </button>
             </div>
@@ -81,10 +84,6 @@ export function MedicineEditor({ medicines, onChange, parentTz, childTz, parentN
               </div>
             </Field>
 
-            <Field label="Dose (optional)">
-              <Input value={m.dose} onChange={(e) => patch(m.key, { dose: e.target.value })} placeholder={DOSE_HINT[m.kind] ? `e.g. ${DOSE_HINT[m.kind]}` : "e.g. as advised"} />
-            </Field>
-
             <Field label={`Time(s) to take it (${who}'s time)`} error={errors[`medicines.${i}.times`]}>
               <div className="med-times">
                 {m.times.map((t, j) => (
@@ -96,12 +95,14 @@ export function MedicineEditor({ medicines, onChange, parentTz, childTz, parentN
                       compact
                       aria-label={`Time ${j + 1}`}
                     />
-                    <TimePair hhmm={t} parentTz={parentTz} childTz={childTz} compact />
-                    {m.times.length > 1 && (
-                      <button type="button" className="icon-btn" onClick={() => removeTime(m, j)} aria-label={`Remove time ${j + 1}`}>
+                    {m.times.length > 1 ? (
+                      <button type="button" className="icon-btn med-time-x" onClick={() => removeTime(m, j)} aria-label={`Remove time ${j + 1}`} title="Remove this time">
                         <X size={15} />
                       </button>
+                    ) : (
+                      <span aria-hidden />
                     )}
+                    <TimePair hhmm={t} parentTz={parentTz} childTz={childTz} compact />
                   </div>
                 ))}
                 <button type="button" className="chip add-time" onClick={() => addTime(m)}>

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { useSiteHome } from "@/lib/appUrl";
 import { formatHHMM } from "@/lib/countries";
+import { allParents, joinNames } from "@/lib/parents";
 import type { SignupForm } from "@/lib/types";
 
 gsap.registerPlugin(useGSAP);
@@ -26,12 +27,18 @@ export function SuccessView({ form }: { form: SignupForm }) {
     { scope: root },
   );
 
-  const name = form.parent.call_name || form.parent.name;
+  const parents = allParents(form);
+  const several = parents.length > 1;
+  const name = joinNames(parents.map((p) => p.call_name || p.name));
   const steps = [
-    `We've sent ${name} a WhatsApp message asking for permission. Please tell them it's coming from ParentVox.`,
+    several
+      ? `We've sent ${name} each a WhatsApp message asking for permission. Please tell them it's coming from ParentVox.`
+      : `We've sent ${name} a WhatsApp message asking for permission. Please tell them it's coming from ParentVox.`,
     "We've sent you a welcome message on WhatsApp. Tap \"Yes, send me updates\" so our updates can reach you.",
     "Your emergency contacts will get a message asking them to accept.",
-    `Once ${name} agrees, the first good-morning message arrives the next day at ${formatHHMM(form.parent.checkin_time)} (${name}'s time).`,
+    several
+      ? "As soon as each of them agrees, their first good-morning message arrives the next day at the time you picked for them."
+      : `Once ${name} agrees, the first good-morning message arrives the next day at ${formatHHMM(form.parent.checkin_time)} (${name}'s time).`,
     `You can change medicines and times any time in your dashboard. Log in with ${form.child.email.trim()}.`,
     "Save our WhatsApp number and allow it through Do Not Disturb so urgent alerts can reach you at night.",
   ];

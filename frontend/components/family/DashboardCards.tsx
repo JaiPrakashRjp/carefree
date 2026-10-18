@@ -91,19 +91,67 @@ const BANNER: Record<ParentDetail["status"], { cls: string; icon: string }> = {
   stopped: { cls: "ov-wait", icon: "⏸️" },
 };
 
-export function Overview({ family, parent, onOpen }: { family: FamilyDetail; parent: ParentDetail; onOpen: (tab: FamilyTab) => void }) {
+/** Today's numbers for one parent, shared by the at-a-glance cards and the full overview. */
+function todayOf(parent: ParentDetail) {
   const today = parentToday(parent.timezone);
   const check = parent.recent_checks.find((c) => c.check_date === today);
-  const status = STATUS[parent.status];
-  const lastReply = parent.last_inbound_at
-    ? new Date(parent.last_inbound_at).toLocaleString("en-US", { timeZone: family.timezone, weekday: "short", hour: "numeric", minute: "2-digit" })
-    : null;
-  const todayAlerts = parent.alerts.filter((a) => isoDay(parent.timezone, a.created_at) === today);
   const upcoming = [...new Set(parent.medicines.flatMap((m) => m.times))]
     .sort()
     .filter((t) => !parent.today_doses.some((d) => d.dose_time === t));
   const totalDoses = parent.today_doses.length + upcoming.length;
   const taken = parent.today_doses.filter((d) => d.status === "taken").length;
+  const alerts = parent.alerts.filter((a) => isoDay(parent.timezone, a.created_at) === today);
+  return { check, upcoming, totalDoses, taken, alerts };
+}
+
+/** Families with more than one parent: everyone's day side by side. Tap a card for that parent's full overview. */
+export function ParentsAtAGlance({ family, selectedId, onSelect }: { family: FamilyDetail; selectedId: string; onSelect: (id: string) => void }) {
+  return (
+    <div className="glance">
+      {family.parents.map((p) => {
+        const t = todayOf(p);
+        const lines = [
+          p.status !== "active"
+            ? { icon: BANNER[p.status].icon, text: STATUS[p.status].text(p.call_name) }
+            : t.check
+              ? { icon: "✅", text: "Replied to today's good morning" }
+              : { icon: "⏳", text: "No reply yet today" },
+          { icon: "💊", text: t.totalDoses ? `${t.taken} of ${t.totalDoses} medicines taken` : "No medicines added" },
+          ...(t.check ? [{ icon: "🙂", text: [t.check.mood, t.check.sleep].filter(Boolean).join(" · ") || "Replied" }] : []),
+          ...(t.check?.pain ? [{ icon: "🩺", text: `Pain: ${t.check.pain}` }] : []),
+          ...(t.alerts.length ? [{ icon: "🚨", text: `${t.alerts.length} alert${t.alerts.length > 1 ? "s" : ""} today`, alert: true }] : []),
+        ];
+        return (
+          <button key={p.id} className={`card glance-card ${p.id === selectedId ? "on" : ""}`} onClick={() => onSelect(p.id)}>
+            <div className="glance-head">
+              <span className="glance-avatar">{p.call_name.slice(0, 1).toUpperCase()}</span>
+              <div>
+                <strong>{p.call_name}</strong>
+                <span>{p.name}</span>
+              </div>
+              <span className={`pill ${STATUS[p.status].cls}`}>{p.status === "active" ? "Active" : p.status === "stopped" ? "Paused" : "Waiting"}</span>
+            </div>
+            <ul>
+              {lines.map((l, i) => (
+                <li key={i} className={"alert" in l && l.alert ? "glance-alert" : ""}>
+                  <span>{l.icon}</span> {l.text}
+                </li>
+              ))}
+            </ul>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Overview({ family, parent, onOpen }: { family: FamilyDetail; parent: ParentDetail; onOpen: (tab: FamilyTab) => void }) {
+  const today = parentToday(parent.timezone);
+  const { check, upcoming, totalDoses, taken, alerts: todayAlerts } = todayOf(parent);
+  const status = STATUS[parent.status];
+  const lastReply = parent.last_inbound_at
+    ? new Date(parent.last_inbound_at).toLocaleString("en-US", { timeZone: family.timezone, weekday: "short", hour: "numeric", minute: "2-digit" })
+    : null;
   const sameZone = parent.timezone === family.timezone;
   const morningYou = convertTime(parent.checkin_time, parent.timezone, family.timezone);
   const week = [...parent.recent_checks].sort((x, y) => y.check_date.localeCompare(x.check_date)).slice(0, 7);

@@ -142,20 +142,40 @@ class ConsentIn(BaseModel):
     not_medical_advice: bool
 
 
+class ParentBundleIn(BaseModel):
+    """One more parent in the same sign-up (e.g. Appa after Amma), with their own health and medicines."""
+
+    parent: ParentIn
+    health: HealthIn = HealthIn()
+    medicines: list[MedicineIn] = []
+
+
+MAX_PARENTS = 4
+
+
 class SignupRequest(BaseModel):
     child: ChildIn
     parent: ParentIn
     health: HealthIn
     medicines: list[MedicineIn] = []
+    more_parents: list[ParentBundleIn] = Field(default=[], max_length=MAX_PARENTS - 1)
     contacts: list[ContactIn] = Field(min_length=2, max_length=5)
     consent: ConsentIn
+
+    def bundles(self) -> list[ParentBundleIn]:
+        """Every parent in this sign-up, the first one included."""
+        first = ParentBundleIn(parent=self.parent, health=self.health, medicines=self.medicines)
+        return [first, *self.more_parents]
 
     @model_validator(mode="after")
     def _checks(self) -> "SignupRequest":
         if not (self.consent.parent_agrees and self.consent.not_medical_advice):
             raise ValueError("Both consent boxes must be ticked")
-        if self.child.whatsapp == self.parent.whatsapp:
+        numbers = [b.parent.whatsapp for b in self.bundles()]
+        if self.child.whatsapp in numbers:
             raise ValueError("Parent and child WhatsApp numbers must be different")
+        if len(set(numbers)) != len(numbers):
+            raise ValueError("Each parent needs their own WhatsApp number")
         if len({c.phone for c in self.contacts}) != len(self.contacts):
             raise ValueError("Emergency contacts must have different phone numbers")
         return self
@@ -163,5 +183,6 @@ class SignupRequest(BaseModel):
 
 class SignupResponse(BaseModel):
     family_id: uuid.UUID
-    parent_id: uuid.UUID
+    parent_id: uuid.UUID  # the first parent
+    parent_ids: list[uuid.UUID] = []  # every parent added by this sign-up, in form order
     message: str
