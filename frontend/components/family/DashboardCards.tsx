@@ -380,21 +380,24 @@ export function ContactsCard({ family, onSaved, onError }: CardProps) {
       <form className="family-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         {rows.map((r, i) => (
           <div key={r.key} className="row-card">
-            <div className="row-top">
-              <strong>{i + 1}.</strong>
+            <div className="contact-head">
+              <span className="contact-num">{i + 1}</span>
+              <strong>Contact {i + 1}</strong>
               {r.consent_status && CONSENT[r.consent_status] && <span className={`pill ${CONSENT[r.consent_status].cls}`}>{CONSENT[r.consent_status].text}</span>}
               {rows.length > 1 && (
-                <button type="button" className="icon-btn" onClick={() => setRows(rows.filter((x) => x.key !== r.key))} aria-label="Remove contact">
+                <button type="button" className="icon-btn contact-remove" onClick={() => setRows(rows.filter((x) => x.key !== r.key))} aria-label="Remove contact" title="Remove contact">
                   <Trash2 size={16} />
                 </button>
               )}
             </div>
-            <Field label="Name" error={errors[`${i}.name`]}>
-              <Input value={r.name} onChange={(e) => patch(r.key, { name: e.target.value })} invalid={!!errors[`${i}.name`]} />
-            </Field>
-            <Field label="WhatsApp / phone" error={errors[`${i}.phone`]}>
-              <PhoneInput value={r.phone} onChange={(v) => patch(r.key, { phone: v, consent_status: undefined })} invalid={!!errors[`${i}.phone`]} />
-            </Field>
+            <div className="grid-2">
+              <Field label="Name" error={errors[`${i}.name`]}>
+                <Input value={r.name} onChange={(e) => patch(r.key, { name: e.target.value })} invalid={!!errors[`${i}.name`]} />
+              </Field>
+              <Field label="WhatsApp / phone" error={errors[`${i}.phone`]}>
+                <PhoneInput value={r.phone} onChange={(v) => patch(r.key, { phone: v, consent_status: undefined })} invalid={!!errors[`${i}.phone`]} />
+              </Field>
+            </div>
             <label className="toggle">
               <input type="checkbox" checked={r.near_parent} onChange={(e) => patch(r.key, { near_parent: e.target.checked })} />
               Lives near my parent

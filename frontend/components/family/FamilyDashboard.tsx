@@ -1,13 +1,14 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { AlarmClock, HeartPulse, Loader2, LogOut, MessageSquare, Pill, RefreshCw, Settings, Users } from "lucide-react";
+import { AlarmClock, HeartPulse, Loader2, LogOut, MessageSquare, Pill, Plus, RefreshCw, Settings, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
 import type { FamilyDetail } from "@/lib/adminApi";
 import { FamilyAuthError, familyLogout, fetchMyFamily, getFamilyToken } from "@/lib/familyApi";
-import { joinNames } from "@/lib/parents";
+import { joinNames, MAX_PARENTS } from "@/lib/parents";
+import { ADD_STEPS, AddParentPanel } from "./AddParentPanel";
 import { ContactsCard, MedicinesCard, MessagesCard, MySettingsCard, Overview, ParentsAtAGlance, ScheduleCard } from "./DashboardCards";
 
 export type FamilyTab = "overview" | "medicines" | "morning" | "contacts" | "messages" | "settings";
@@ -32,6 +33,9 @@ export function FamilyDashboard() {
   const [tab, setTab] = useState<FamilyTab>("overview");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [adding, setAdding] = useState(false); // "Add a parent" form open
+  const [addStep, setAddStep] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const logout = useCallback(() => {
     familyLogout();
@@ -77,6 +81,20 @@ export function FamilyDashboard() {
   const cardProps = { family, onSaved: setFamily, onError };
   const first = family.child_name.split(" ")[0];
   const several = family.parents.length > 1;
+  const canAdd = family.parents.length < MAX_PARENTS;
+
+  const startAdd = () => {
+    setAdding(true);
+    setAddStep(0);
+    setNotice(null);
+  };
+  const added = (f: FamilyDetail, newId: string | undefined, name: string) => {
+    setFamily(f);
+    if (newId) setParentId(newId);
+    setAdding(false);
+    setTab("overview");
+    setNotice(`${name} is added. We've sent ${name} a WhatsApp message asking for permission; daily messages start once ${name} says Yes.`);
+  };
 
   const heading: Record<FamilyTab, { title: string; sub: string }> = parent
     ? {
@@ -99,8 +117,8 @@ export function FamilyDashboard() {
         <ul className="side-steps">
           {TABS.map((t) => (
             <li key={t.id}>
-              <button className={`side-step tab-btn ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>
-                {tab === t.id && <motion.span layoutId="family-tab" className="active-bg" />}
+              <button className={`side-step tab-btn ${tab === t.id && !adding ? "active" : ""}`} onClick={() => { setTab(t.id); setAdding(false); }}>
+                {tab === t.id && !adding && <motion.span layoutId="family-tab" className="active-bg" />}
                 <t.icon size={18} />
                 <span>{t.label}</span>
               </button>
@@ -108,15 +126,15 @@ export function FamilyDashboard() {
           ))}
         </ul>
 
-        {family.parents.length > 0 && (
+        {(family.parents.length > 0 || canAdd) && (
           <div className="fam-parents">
             <div className="side-head">
               <span>{family.parents.length > 1 ? "Your parents" : "Your parent"}</span>
             </div>
             {family.parents.map((p) => {
-              const on = p.id === parent?.id;
+              const on = p.id === parent?.id && !adding;
               return (
-                <button key={p.id} className={`side-step parent-item fam-parent ${on ? "active" : ""}`} onClick={() => setParentId(p.id)}>
+                <button key={p.id} className={`side-step parent-item fam-parent ${on ? "active" : ""}`} onClick={() => { setParentId(p.id); setAdding(false); }}>
                   {on && <motion.span layoutId="family-parent" className="active-bg" />}
                   <span className="fam-avatar">{p.call_name.slice(0, 1).toUpperCase()}</span>
                   <span className="parent-name">{p.call_name}</span>
@@ -124,6 +142,11 @@ export function FamilyDashboard() {
                 </button>
               );
             })}
+            {canAdd && (
+              <button className={`side-step fam-add ${adding ? "active" : ""}`} onClick={startAdd}>
+                <Plus size={16} /> Add a parent
+              </button>
+            )}
           </div>
         )}
 
@@ -141,10 +164,14 @@ export function FamilyDashboard() {
       <section className="wizard">
         <header className="wizard-head">
           <div>
-            <h1>{heading[tab].title}</h1>
-            {heading[tab].sub && <p>{heading[tab].sub}</p>}
+            <h1>{adding ? ADD_STEPS[addStep].title : heading[tab].title}</h1>
+            {adding ? (
+              <p>Step {addStep + 1} of {ADD_STEPS.length} · {ADD_STEPS[addStep].sub} Your details and emergency contacts are already saved.</p>
+            ) : (
+              heading[tab].sub && <p>{heading[tab].sub}</p>
+            )}
           </div>
-          {tab !== "messages" && ( // the Messages tab has its own Refresh, next to the conversation
+          {tab !== "messages" && !adding && ( // the Messages tab has its own Refresh, next to the conversation
             <div className="nav-actions">
               <button className="btn btn-soft" onClick={load} disabled={loading}>
                 <RefreshCw size={16} className={loading ? "spin" : ""} /> Refresh
@@ -161,7 +188,16 @@ export function FamilyDashboard() {
             </div>
           )}
 
-          {!parent ? (
+          {notice && !adding && (
+            <div className="notice sage fam-error" role="status">
+              <span>✅ {notice}</span>
+              <button className="btn btn-ghost btn-sm" onClick={() => setNotice(null)}>OK</button>
+            </div>
+          )}
+
+          {adding ? (
+            <AddParentPanel family={family} step={addStep} onStep={setAddStep} onDone={added} onCancel={() => setAdding(false)} />
+          ) : !parent ? (
             <p className="empty">No parent on this account yet.</p>
           ) : (
             <motion.div key={`${tab}-${parent.id}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="fam-content">

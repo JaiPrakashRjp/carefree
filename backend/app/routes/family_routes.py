@@ -14,6 +14,7 @@ from app.schemas.auth import ChangePasswordRequest
 from app.schemas.conversation import ConversationDay, ConversationOut
 from app.schemas.details import ContactsReplace, FamilyDetail, FamilyUpdate, MedicineEdit
 from app.schemas.family import FamilyLoginOut, FamilyLoginRequest, FamilyParentUpdate, FamilySelfUpdate
+from app.schemas.signup import ParentBundleIn
 from app.services import auth_service, signup_service
 
 router = APIRouter(prefix="/api/family", tags=["family dashboard"])
@@ -59,6 +60,19 @@ def me(family_id: uuid.UUID = Depends(current_family_id)) -> FamilyDetail:
 @router.patch("/me", response_model=FamilyDetail)
 def update_me(body: FamilySelfUpdate, family_id: uuid.UUID = Depends(current_family_id)) -> FamilyDetail:
     return details_routes.update_family(family_id, FamilyUpdate(**body.model_dump(exclude_unset=True)))
+
+
+@router.post("/parents", response_model=FamilyDetail, status_code=status.HTTP_201_CREATED)
+def add_parent(
+    body: ParentBundleIn, background: BackgroundTasks, family_id: uuid.UUID = Depends(current_family_id)
+) -> FamilyDetail:
+    """Add one more parent to this family. They get their own consent request; contacts are shared."""
+    try:
+        parent_id = signup_service.add_parent(family_id, body)
+    except signup_service.SignupError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    background.add_task(signup_service.onboard_added_parent, parent_id)
+    return details_routes.family_details(family_id)
 
 
 @router.patch("/parents/{parent_id}", response_model=FamilyDetail)

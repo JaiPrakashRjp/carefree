@@ -2,6 +2,7 @@
 
 import type { ContactOut, ConversationDay, ConversationOut, FamilyDetail, MedicineInput } from "./adminApi";
 import { errorMessage } from "./auth";
+import type { HealthForm, MedicineForm, ParentForm } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const TOKEN_KEY = "parentvox_family_token";
@@ -94,3 +95,7 @@ export const fetchMyParentDays = (parentId: string) =>
 
 export const changeFamilyPassword = (current_password: string, new_password: string) =>
   call<void>("/api/family/change-password", { method: "POST", body: JSON.stringify({ current_password, new_password }) });
+
+/** Add one more parent to this family (with their health details and medicines). Contacts are shared. */
+export const addMyParent = (data: { parent: ParentForm; health: HealthForm; medicines: MedicineForm[] }) =>
+  call<FamilyDetail>("/api/family/parents", { method: "POST", body: JSON.stringify(data) });

@@ -10,6 +10,7 @@ from app.dao import ContactDAO, FamilyDAO, ParentDAO
 from app.db import get_session
 from app.models import Contact, Family, Medicine, Parent
 from app.schemas import SignupRequest, SignupResponse
+from app.schemas.signup import MAX_PARENTS, ParentBundleIn
 from app.services import conversation_service as convo
 from app.services import auth_service, profile_service
 from app.services.monitoring_service import notify_admin
@@ -51,31 +52,7 @@ def register(req: SignupRequest) -> SignupResponse:
                 )
             )
 
-        added: list[Parent] = []
-        for b in bundles:
-            parent = parents.add(
-                Parent(
-                    family_id=family.id,
-                    name=b.parent.name,
-                    call_name=b.parent.call_name,
-                    whatsapp=b.parent.whatsapp,
-                    language=b.parent.language,
-                    lives_with=b.parent.lives_with,
-                    address=b.parent.address,
-                    checkin_time=b.parent.checkin_time,
-                    timezone=b.parent.timezone,
-                    conditions=list(b.health.conditions),
-                    other_conditions=b.health.other_conditions,
-                    hospital_name=b.health.hospital_name,
-                    hospital_phone=b.health.hospital_phone,
-                )
-            )
-            for med in b.medicines:
-                session.add(Medicine(
-                    parent_id=parent.id, name=med.name.strip(), kind=med.kind, dose=med.dose,
-                    times=list(med.times), critical=med.critical,
-                ))
-            added.append(parent)
+        added = [_save_parent(session, family.id, b) for b in bundles]
 
         existing = {c.phone for c in ContactDAO(session).list_for_family(family.id)}
         next_priority = len(existing) + 1
@@ -106,6 +83,64 @@ def register(req: SignupRequest) -> SignupResponse:
         parent_ids=parent_ids,
         message="Registered. We are now asking your parent and emergency contacts for consent on WhatsApp.",
     )
+
+
+def _save_parent(session: Session, family_id: uuid.UUID, b: ParentBundleIn) -> Parent:
+    """One parent with their health details and medicines."""
+    parent = ParentDAO(session).add(
+        Parent(
+            family_id=family_id,
+            name=b.parent.name,
+            call_name=b.parent.call_name,
+            whatsapp=b.parent.whatsapp,
+            language=b.parent.language,
+            lives_with=b.parent.lives_with,
+            address=b.parent.address,
+            checkin_time=b.parent.checkin_time,
+            timezone=b.parent.timezone,
+            conditions=list(b.health.conditions),
+            other_conditions=b.health.other_conditions,
+            hospital_name=b.health.hospital_name,
+            hospital_phone=b.health.hospital_phone,
+        )
+    )
+    for med in b.medicines:
+        session.add(Medicine(
+            parent_id=parent.id, name=med.name.strip(), kind=med.kind, dose=med.dose,
+            times=list(med.times), critical=med.critical,
+        ))
+    return parent
+
+
+def add_parent(family_id: uuid.UUID, b: ParentBundleIn) -> uuid.UUID:
+    """Family dashboard "Add a parent": one more parent in an existing family (contacts are shared, not re-entered)."""
+    with get_session() as session:
+        family = session.get(Family, family_id)
+        if family is None:
+            raise SignupError("Family not found.")
+        if len(family.parents) >= MAX_PARENTS:
+            raise SignupError(f"A family can have up to {MAX_PARENTS} parents.")
+        if b.parent.whatsapp == family.whatsapp:
+            raise SignupError("Your parent's WhatsApp number must be different from yours.")
+        if ParentDAO(session).get_by_whatsapp(b.parent.whatsapp):
+            raise SignupError("This parent's WhatsApp number is already registered.")
+        parent_id = _save_parent(session, family.id, b).id
+        session.flush()
+        child_name = family.child_name
+        log.info("Parent added from the family dashboard: family %s → parent %s (%s, %s), %d medicine(s)",
+                 family_id, parent_id, b.parent.whatsapp, b.parent.language, len(b.medicines))
+    notify_admin(f"➕ {child_name} added a parent: {b.parent.name} ({b.parent.language})")
+    return parent_id
+
+
+def onboard_added_parent(parent_id: uuid.UUID) -> None:
+    """Background, after "Add a parent": AI profile + the parent's consent request. Contacts were invited already."""
+    with get_session() as session:
+        parent = session.get(Parent, parent_id)
+        if parent is None:
+            return
+        profile_service.build_and_save(session, parent.family, parent)
+        send_invites(session, parent, invite_contacts=False)
 
 
 def joined_names(names: list[str]) -> str:
