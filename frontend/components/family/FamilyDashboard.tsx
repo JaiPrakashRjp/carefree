@@ -109,7 +109,7 @@ export function FamilyDashboard() {
           ? { title: `${joinNames(family.parents.map((p) => p.call_name))} today`, sub: "Everyone at a glance. Tap a parent to see their full day below." }
           : { title: `${parent.call_name} today`, sub: `${parent.name} · ${parent.language} · ${parent.whatsapp}` },
         parent: { title: `${parent.call_name}'s details`, sub: "Name, language, address and health. Changes apply from the next message." },
-        medicines: { title: "Medicines", sub: `A reminder at each time, ${parent.call_name}'s time. One more after 30 minutes if not taken.` },
+        medicines: { title: "Medicines", sub: `A reminder at each time, ${parent.call_name}'s time. Not taken? Two more reminders, 10 minutes apart, then you're alerted.` },
         morning: { title: "Good morning message", sub: `A warm voice note to ${parent.call_name} every day.` },
         contacts: { title: "Emergency contacts", sub: "Alerted in this order if you don't respond. New contacts get a WhatsApp invite to accept." },
         messages: { title: "Messages", sub: `What ${parent.call_name} said and what ParentVox replied.` },

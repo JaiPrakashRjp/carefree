@@ -1,4 +1,5 @@
-import type { SignupForm, SignupResponse } from "./types";
+import { medicineToInput } from "./medicines";
+import type { HealthForm, MedicineForm, SignupForm, SignupResponse } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -6,20 +7,30 @@ export class ApiError extends Error {}
 
 const blankToNull = (v: string) => (v.trim() === "" ? null : v.trim());
 
+const healthPayload = (h: HealthForm) => ({
+  conditions: h.conditions,
+  other_conditions: blankToNull(h.other_conditions),
+  hospital_name: blankToNull(h.hospital_name),
+  hospital_phone: blankToNull(h.hospital_phone),
+});
+
+/** Every medicine field the backend takes (food and From–To course included); unnamed rows are skipped. */
+const medicinesPayload = (meds: MedicineForm[]) =>
+  meds.filter((m) => m.name.trim() !== "").map((m) => ({ ...medicineToInput(m), dose: blankToNull(m.dose) }));
+
 /** Converts the form into the exact JSON the backend expects. */
 function toPayload(form: SignupForm) {
   return {
     child: { ...form.child, city: blankToNull(form.child.city) },
     parent: form.parent,
-    health: {
-      conditions: form.health.conditions,
-      other_conditions: blankToNull(form.health.other_conditions),
-      hospital_name: blankToNull(form.health.hospital_name),
-      hospital_phone: blankToNull(form.health.hospital_phone),
-    },
-    medicines: form.medicines
-      .filter((m) => m.name.trim() !== "")
-      .map(({ name, kind, dose, times, critical }) => ({ name: name.trim(), kind, dose: blankToNull(dose), times, critical })),
+    health: healthPayload(form.health),
+    medicines: medicinesPayload(form.medicines),
+    // Appa, Ajji… added with "Add another parent" on the same form.
+    more_parents: form.more_parents.map((b) => ({
+      parent: b.parent,
+      health: healthPayload(b.health),
+      medicines: medicinesPayload(b.medicines),
+    })),
     contacts: form.contacts.map(({ name, phone, relation, near_parent }) => ({
       name,
       phone,

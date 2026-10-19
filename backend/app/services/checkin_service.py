@@ -30,6 +30,12 @@ def in_window(parent: Parent) -> bool:
     return parent.last_inbound_at is not None and now_utc() - parent.last_inbound_at < WINDOW
 
 
+def formatted_time(hhmm: str) -> str:
+    """"15:00" → "3:00 PM"."""
+    hour, minute = (int(x) for x in hhmm[:5].split(":"))
+    return f"{hour % 12 or 12}:{minute:02d} {'AM' if hour < 12 else 'PM'}"
+
+
 def medicine_label(m: Medicine, language: str | None = None) -> str:
     """"BP tablet (1 tablet, after food)": dose and food timing in the parent's language (English by default)."""
     extra = [x for x in (m.dose, i18n.t(f"food_{m.food}", language) if m.food else None) if x]
@@ -133,23 +139,27 @@ def record_dose_answer(session: Session, parent: Parent, dose: MedicineDose, tak
         check.medicines_missed = sorted(set(check.medicines_missed) - names)
         return
     check.medicines_missed = sorted(set(check.medicines_missed) | names)
-    if dose.followup_sent_at is None:
-        dose.status = "not_yet"
+    if dose.reminders_sent < settings.medicine_reminders:
+        dose.status = "not_yet"  # the next reminder still comes
     else:
-        _mark_missed(session, parent, dose)
+        _mark_missed(session, parent, dose)  # "Not yet" to the last reminder
 
 
-def _mark_missed(session: Session, parent: Parent, dose: MedicineDose) -> None:
+def _mark_missed(session: Session, parent: Parent, dose: MedicineDose, alert: bool = True) -> None:
+    """Not taken after every reminder: missed. The child is alerted for every medicine (critical or not)."""
     dose.status = "missed"
     check = DailyCheckDAO(session).get_or_create(parent.id, dose.dose_date)
     check.medicines_missed = sorted(set(check.medicines_missed) | set(dose.medicines))
-    if dose.critical:
-        critical = [
-            medicine_label(m) for m in MedicineDAO(session).due_at(parent.id, dose.dose_time, dose.dose_date) if m.critical
-        ] or dose.medicines  # medicines may have been edited since the reminder went out
+    if alert:
         alert_service.raise_alert(
             session, parent, "HIGH",
-            prompt.MISSED_CRITICAL_REASON.format(call_name=parent.call_name, medicines=", ".join(critical)),
+            prompt.MISSED_MEDICINE_REASON.format(
+                call_name=parent.call_name,
+                medicines=", ".join(dose.medicines),
+                time=formatted_time(dose.dose_time),
+                critical=" (critical medicine)" if dose.critical else "",
+            ),
+            dedupe=False,  # each missed dose is its own alert
         )
 
 
@@ -187,29 +197,29 @@ def run_medicine_reminders() -> None:
 
 
 def run_medicine_followups() -> None:
-    """30 min without "Taken" → one follow-up. 30 min after the follow-up → missed (family alerted if critical)."""
-    wait = timedelta(minutes=settings.medicine_followup_minutes)
+    """Not marked Taken: remind again every 10 minutes, 3 reminders in all (3:00, 3:10, 3:20).
+    Still not Taken 10 minutes after the last one (3:30) → missed, and the child is alerted."""
+    gap = timedelta(minutes=settings.medicine_reminder_gap_minutes)
     now = now_utc()
     with get_session() as session:
-        doses = MedicineDoseDAO(session)
-        for dose in doses.awaiting_answer():
+        for dose in MedicineDoseDAO(session).not_taken_yet():
             parent = session.get(Parent, dose.parent_id)
-            since = dose.answered_at if dose.status == "not_yet" else dose.sent_at
-            if parent is None or not parent.is_active or since is None or now - since < wait:
+            last = dose.followup_sent_at or dose.sent_at
+            if parent is None or last is None or now - last < gap:
                 continue
             try:
-                dose.followup_sent_at = now
-                _send_dose(session, parent, dose, followup=True)
+                if not parent.is_active:
+                    _mark_missed(session, parent, dose, alert=False)  # paused: no more messages
+                elif dose.reminders_sent < settings.medicine_reminders:
+                    dose.followup_sent_at = now
+                    dose.reminders_sent += 1
+                    _send_dose(session, parent, dose, followup=True)
+                else:
+                    _mark_missed(session, parent, dose)
                 session.commit()
             except Exception:
                 session.rollback()
                 log.exception("Medicine follow-up failed for %s", dose.parent_id)
-        for dose in doses.unanswered_after_followup():
-            parent = session.get(Parent, dose.parent_id)
-            if parent is None or now - dose.followup_sent_at < wait:
-                continue
-            _mark_missed(session, parent, dose)
-            session.commit()
 
 
 def run_followups() -> None:

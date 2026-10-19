@@ -215,7 +215,7 @@ export function Features() {
             </div>
           </FeatureCard>
 
-          <FeatureCard icon={Pill} n="02" title="Medicines, right on time" text="A reminder at each exact time. Not taken? One more after 30 minutes.">
+          <FeatureCard icon={Pill} n="02" title="Medicines, right on time" text="A reminder at each exact time. Not taken? Two more, then you're alerted.">
             <ul className="space-y-2">
               {DOSES.map((d) => (
                 <li key={d.time} className="flex items-center justify-between gap-2 rounded-xl border border-border/80 px-4 py-3 text-sm">

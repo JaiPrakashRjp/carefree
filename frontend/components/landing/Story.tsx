@@ -30,13 +30,13 @@ const STEPS: { amma: string; you: string; chat: "Amma" | "Rahul"; title: string;
     ],
   },
   {
-    amma: "2:30 PM", you: "5:00 AM", chat: "Amma",
-    title: "Not taken? One more reminder",
-    text: "If a medicine isn't marked as taken, ParentVox reminds her once more after 30 minutes.",
+    amma: "2:10 PM", you: "4:40 AM", chat: "Amma",
+    title: "Not taken? We remind her again",
+    text: "If a medicine isn't marked as taken, ParentVox reminds her twice more, 10 minutes apart, then lets you know.",
     msgs: [
       { side: "in", text: "💊 BP syrup (5 ml)", en: "2:00 PM reminder", time: "2:00 PM" },
-      { side: "in", text: "అమ్మా, BP syrup వేసుకున్నారా?", en: "Amma, did you take your BP syrup?", buttons: ["✅ Taken", "❌ Not yet"], time: "2:30 PM" },
-      { side: "out", text: "✅ Taken", time: "2:31 PM" },
+      { side: "in", text: "అమ్మా, BP syrup వేసుకున్నారా?", en: "Amma, did you take your BP syrup?", buttons: ["✅ Taken", "❌ Not yet"], time: "2:10 PM" },
+      { side: "out", text: "✅ Taken", time: "2:11 PM" },
     ],
   },
   {

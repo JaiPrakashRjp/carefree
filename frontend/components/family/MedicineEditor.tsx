@@ -200,7 +200,7 @@ export function MedicineEditor({ medicines, onChange, parentTz, childTz, parentN
                 <BellRing size={16} />
                 <span>
                   <strong>Critical medicine</strong>
-                  <small>Alert me if a dose is missed (e.g. BP, sugar, heart)</small>
+                  <small>Important medicine (e.g. BP, sugar, heart): marked as critical in your alert</small>
                 </span>
               </label>
             </motion.div>

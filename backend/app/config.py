@@ -63,7 +63,8 @@ class Settings(BaseSettings):
     default_checkin_time: str = "09:00"
     parent_timezone: str = "Asia/Kolkata"
     summary_local_time: str = "19:00"  # default; each family chooses its own at sign-up
-    medicine_followup_minutes: int = 30  # remind again if not confirmed as taken
+    medicine_reminder_gap_minutes: int = 10  # not marked Taken: remind again after this many minutes
+    medicine_reminders: int = 3  # reminders per dose in all (first + follow-ups); then missed and the child is alerted
     medicine_late_minutes: int = 60  # a reminder later than this (e.g. server was down) is skipped
     no_reply_alert_hours: int = 4
     escalation_wait_minutes: int = 10

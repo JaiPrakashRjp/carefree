@@ -24,15 +24,7 @@ class MedicineDoseDAO(BaseDAO[MedicineDose]):
         )
         return list(self.session.scalars(stmt))
 
-    def awaiting_answer(self) -> list[MedicineDose]:
-        """Reminders not yet confirmed as taken: candidates for the 30-minute follow-up."""
-        stmt = select(MedicineDose).where(
-            MedicineDose.status.in_(("sent", "not_yet")), MedicineDose.followup_sent_at.is_(None)
-        )
-        return list(self.session.scalars(stmt))
-
-    def unanswered_after_followup(self) -> list[MedicineDose]:
-        stmt = select(MedicineDose).where(
-            MedicineDose.status.in_(("sent", "not_yet")), MedicineDose.followup_sent_at.is_not(None)
-        )
+    def not_taken_yet(self) -> list[MedicineDose]:
+        """Reminders not confirmed as taken (no answer, or "Not yet"): due another reminder, or missed."""
+        stmt = select(MedicineDose).where(MedicineDose.status.in_(("sent", "not_yet")))
         return list(self.session.scalars(stmt))

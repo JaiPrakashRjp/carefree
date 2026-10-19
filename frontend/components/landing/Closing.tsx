@@ -16,7 +16,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const FAQ = [
   ["Does my parent need a smartphone?", "They need WhatsApp on their phone. They only listen to voice notes and tap a button or reply by voice. No typing, no new app."],
-  ["How do medicine reminders work?", "You enter each medicine with the exact time(s) your parent takes it. They get a reminder at each time with Taken / Not yet buttons. If it isn't marked as taken, we remind once more after 30 minutes. A missed critical medicine alerts you."],
+  ["How do medicine reminders work?", "You enter each medicine with the exact time(s) your parent takes it. They get a reminder at each time with Taken / Not yet buttons. If it isn't marked as taken, we remind twice more, 10 minutes apart. If it's still not taken, you get an alert."],
   ["We live in different countries. Will messages come at the right time?", "Yes. Your parent's messages follow their time zone, and your daily summary follows yours. Pick the country with each phone number and we handle the rest."],
   ["What happens if they don't reply?", "If there is no reply a few hours after the good-morning message, we alert you so you can call them."],
   ["Is ParentVox a medical or emergency service?", "No. ParentVox is a daily companion and check-in service. It does not give medical advice, and alerts depend on WhatsApp and network availability. In any emergency, always call 112 first."],

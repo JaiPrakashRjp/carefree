@@ -191,4 +191,4 @@ PARENT_HANDLED_TEXT = "{call_name}, {handler} has seen your message and is takin
 FAMILY_REQUEST_TEXT = "📞 {call_name} asked me to tell you:\n{request}\n\nWhat they said: “{transcript}”"
 
 NO_REPLY_REASON = "{call_name} has not replied to today's check-in for {hours} hours."
-MISSED_CRITICAL_REASON = "{call_name} has not taken critical medicine: {medicines}."
+MISSED_MEDICINE_REASON = "{call_name} has not taken {medicines} ({time}){critical}."

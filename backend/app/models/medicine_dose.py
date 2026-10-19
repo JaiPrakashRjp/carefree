@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import ARRAY, Boolean, Date, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import ARRAY, Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,7 +14,7 @@ DOSE_STATUSES = ("sent", "taken", "not_yet", "missed")
 class MedicineDose(Base):
     """One medicine reminder: all of a parent's medicines due at the same time on one day.
 
-    sent → taken | not_yet → (follow-up after 30 min) → taken | missed
+    sent → (reminded every 10 min until Taken, 3 reminders in all) → taken | missed (the child is alerted)
     """
 
     __tablename__ = "medicine_doses"
@@ -31,5 +31,6 @@ class MedicineDose(Base):
     status: Mapped[str] = mapped_column(String(10), default="sent")
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    followup_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    followup_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the latest follow-up
+    reminders_sent: Mapped[int] = mapped_column(Integer, default=1, server_default="1")  # first reminder included
     created_at: Mapped[datetime] = created_at()

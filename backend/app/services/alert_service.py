@@ -56,11 +56,12 @@ def _send_alert(session: Session, party: Party, parent: Parent, alert: Alert) ->
         notify_admin(f"Could NOT deliver {alert.level} alert for {parent.name} to {party.name} ({party.phone})")
 
 
-def raise_alert(session: Session, parent: Parent, level: str, reason: str) -> Alert | None:
-    """Create an alert and notify step 0 (the child). Skips duplicates of the same level within an hour."""
+def raise_alert(session: Session, parent: Parent, level: str, reason: str, dedupe: bool = True) -> Alert | None:
+    """Create an alert and notify step 0 (the child). Skips duplicates of the same level within an hour,
+    unless `dedupe` is False (e.g. each missed medicine is its own alert)."""
     dao = AlertDAO(session)
     now = now_utc()
-    for existing in dao.open_for_parents([parent.id]):
+    for existing in dao.open_for_parents([parent.id]) if dedupe else []:
         if existing.level == level and now - existing.created_at < DUPLICATE_WINDOW:
             log.info("Duplicate %s alert for %s skipped", level, parent.id)
             return None

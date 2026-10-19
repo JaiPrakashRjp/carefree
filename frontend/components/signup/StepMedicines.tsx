@@ -10,8 +10,8 @@ export function StepMedicines({ form, update, errors }: StepProps) {
       <div className="notice sage">
         <span>
           Add every regular medicine with the <strong>exact time</strong> {who} takes it ({who}&apos;s time). We send a
-          reminder at each time and remind once more after 30 minutes if it isn&apos;t marked as taken. Mark it{" "}
-          <strong>critical</strong> if missing it should alert you (e.g. BP, sugar, heart).
+          reminder at each time; if it isn&apos;t marked as taken we remind twice more, 10 minutes apart, then alert you. Mark it{" "}
+          <strong>critical</strong> if it&apos;s important (e.g. BP, sugar, heart), so the alert says so.
         </span>
       </div>
       <MedicineEditor
