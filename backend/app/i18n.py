@@ -16,6 +16,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "Okay {name}, please take it when you can 🙏",
         "help_reply": "{name}, we are informing your family right now. If it is an emergency, please call 112. 🙏",
         "thanks": "Thank you {name} 🙏",
+        "food_before": "before food",
+        "food_after": "after food",
+        "food_with": "with food",
     },
     "Hindi": {
         "med_now": "💊 {name}, दवा का समय हो गया: {medicines}. क्या आपने ले ली?",
@@ -27,6 +30,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "ठीक है {name}, जब हो सके दवा ले लीजिए 🙏",
         "help_reply": "{name}, हम अभी आपके परिवार को बता रहे हैं। अगर इमरजेंसी है तो कृपया 112 पर कॉल करें। 🙏",
         "thanks": "धन्यवाद {name} 🙏",
+        "food_before": "खाने से पहले",
+        "food_after": "खाने के बाद",
+        "food_with": "खाने के साथ",
     },
     "Telugu": {
         "med_now": "💊 {name}, మందు వేసుకునే సమయం అయింది: {medicines}. వేసుకున్నారా?",
@@ -38,6 +44,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "సరే {name}, వీలైనప్పుడు మందు వేసుకోండి 🙏",
         "help_reply": "{name}, మేము ఇప్పుడే మీ కుటుంబానికి తెలియజేస్తున్నాము. అత్యవసరమైతే దయచేసి 112 కి కాల్ చేయండి. 🙏",
         "thanks": "ధన్యవాదాలు {name} 🙏",
+        "food_before": "భోజనానికి ముందు",
+        "food_after": "భోజనం తర్వాత",
+        "food_with": "భోజనంతో పాటు",
     },
     "Tamil": {
         "med_now": "💊 {name}, மருந்து சாப்பிடும் நேரம்: {medicines}. சாப்பிட்டீர்களா?",
@@ -49,6 +58,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "சரி {name}, முடிந்தபோது மருந்து சாப்பிடுங்கள் 🙏",
         "help_reply": "{name}, உங்கள் குடும்பத்திற்கு இப்போதே தெரிவிக்கிறோம். அவசரம் என்றால் 112 க்கு அழைக்கவும். 🙏",
         "thanks": "நன்றி {name} 🙏",
+        "food_before": "சாப்பாட்டுக்கு முன்",
+        "food_after": "சாப்பாட்டுக்கு பின்",
+        "food_with": "சாப்பாட்டுடன்",
     },
     "Kannada": {
         "med_now": "💊 {name}, ಔಷಧಿ ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯ: {medicines}. ತೆಗೆದುಕೊಂಡಿರಾ?",
@@ -60,6 +72,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "ಸರಿ {name}, ಸಾಧ್ಯವಾದಾಗ ಔಷಧಿ ತೆಗೆದುಕೊಳ್ಳಿ 🙏",
         "help_reply": "{name}, ನಾವು ಈಗಲೇ ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇವೆ. ತುರ್ತು ಇದ್ದರೆ ದಯವಿಟ್ಟು 112 ಗೆ ಕರೆ ಮಾಡಿ. 🙏",
         "thanks": "ಧನ್ಯವಾದಗಳು {name} 🙏",
+        "food_before": "ಊಟಕ್ಕೆ ಮುಂಚೆ",
+        "food_after": "ಊಟದ ನಂತರ",
+        "food_with": "ಊಟದ ಜೊತೆ",
     },
     "Malayalam": {
         "med_now": "💊 {name}, മരുന്ന് കഴിക്കേണ്ട സമയമായി: {medicines}. കഴിച്ചോ?",
@@ -71,6 +86,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "ശരി {name}, പറ്റുമ്പോൾ മരുന്ന് കഴിക്കണേ 🙏",
         "help_reply": "{name}, ഞങ്ങൾ ഇപ്പോൾ തന്നെ നിങ്ങളുടെ കുടുംബത്തെ അറിയിക്കുന്നു. അടിയന്തരമാണെങ്കിൽ ദയവായി 112-ൽ വിളിക്കുക. 🙏",
         "thanks": "നന്ദി {name} 🙏",
+        "food_before": "ഭക്ഷണത്തിന് മുമ്പ്",
+        "food_after": "ഭക്ഷണത്തിന് ശേഷം",
+        "food_with": "ഭക്ഷണത്തോടൊപ്പം",
     },
     "Marathi": {
         "med_now": "💊 {name}, औषध घेण्याची वेळ झाली: {medicines}. घेतले का?",
@@ -82,6 +100,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "ठीक आहे {name}, जमेल तेव्हा औषध घ्या 🙏",
         "help_reply": "{name}, आम्ही आत्ताच तुमच्या कुटुंबाला कळवत आहोत. आणीबाणी असल्यास कृपया 112 वर कॉल करा. 🙏",
         "thanks": "धन्यवाद {name} 🙏",
+        "food_before": "जेवणापूर्वी",
+        "food_after": "जेवणानंतर",
+        "food_with": "जेवणासोबत",
     },
     "Bengali": {
         "med_now": "💊 {name}, ওষুধ খাওয়ার সময় হয়েছে: {medicines}. খেয়েছেন?",
@@ -93,6 +114,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "ঠিক আছে {name}, সময় পেলে ওষুধটা খেয়ে নেবেন 🙏",
         "help_reply": "{name}, আমরা এখনই আপনার পরিবারকে জানাচ্ছি। জরুরি হলে দয়া করে 112-এ ফোন করুন। 🙏",
         "thanks": "ধন্যবাদ {name} 🙏",
+        "food_before": "খাবারের আগে",
+        "food_after": "খাবারের পরে",
+        "food_with": "খাবারের সাথে",
     },
     "Gujarati": {
         "med_now": "💊 {name}, દવા લેવાનો સમય થયો: {medicines}. લીધી?",
@@ -104,6 +128,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "ઠીક છે {name}, શક્ય હોય ત્યારે દવા લઈ લેજો 🙏",
         "help_reply": "{name}, અમે હમણાં જ તમારા પરિવારને જાણ કરી રહ્યા છીએ. ઇમરજન્સી હોય તો કૃપા કરીને 112 પર કૉલ કરો. 🙏",
         "thanks": "આભાર {name} 🙏",
+        "food_before": "જમ્યા પહેલાં",
+        "food_after": "જમ્યા પછી",
+        "food_with": "જમવા સાથે",
     },
     "Punjabi": {
         "med_now": "💊 {name}, ਦਵਾਈ ਲੈਣ ਦਾ ਸਮਾਂ ਹੋ ਗਿਆ: {medicines}. ਲੈ ਲਈ?",
@@ -115,6 +142,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "ਠੀਕ ਹੈ {name}, ਜਦੋਂ ਹੋ ਸਕੇ ਦਵਾਈ ਲੈ ਲੈਣਾ 🙏",
         "help_reply": "{name}, ਅਸੀਂ ਹੁਣੇ ਤੁਹਾਡੇ ਪਰਿਵਾਰ ਨੂੰ ਦੱਸ ਰਹੇ ਹਾਂ। ਐਮਰਜੈਂਸੀ ਹੋਵੇ ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ 112 ਤੇ ਕਾਲ ਕਰੋ। 🙏",
         "thanks": "ਧੰਨਵਾਦ {name} 🙏",
+        "food_before": "ਖਾਣੇ ਤੋਂ ਪਹਿਲਾਂ",
+        "food_after": "ਖਾਣੇ ਤੋਂ ਬਾਅਦ",
+        "food_with": "ਖਾਣੇ ਨਾਲ",
     },
     "Odia": {
         "med_now": "💊 {name}, ଔଷଧ ଖାଇବା ସମୟ ହେଲା: {medicines}. ଖାଇଲେ କି?",
@@ -126,6 +156,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "not_yet_reply": "ଠିକ ଅଛି {name}, ସୁବିଧା ହେଲେ ଔଷଧ ଖାଇନିଅନ୍ତୁ 🙏",
         "help_reply": "{name}, ଆମେ ବର୍ତ୍ତମାନ ଆପଣଙ୍କ ପରିବାରକୁ ଜଣାଉଛୁ। ଜରୁରୀ ହେଲେ ଦୟାକରି 112 କୁ କଲ କରନ୍ତୁ। 🙏",
         "thanks": "ଧନ୍ୟବାଦ {name} 🙏",
+        "food_before": "ଖାଇବା ପୂର୍ବରୁ",
+        "food_after": "ଖାଇବା ପରେ",
+        "food_with": "ଖାଇବା ସହିତ",
     },
 }
 

@@ -69,7 +69,7 @@ export async function familyLogin(email: string, password: string): Promise<{ ch
 
 export const fetchMyFamily = () => call<FamilyDetail>("/api/family/me");
 
-export const updateMyFamily = (data: { child_name?: string; city?: string; timezone?: string; summary_time?: string }) =>
+export const updateMyFamily = (data: { child_name?: string; relation?: string; city?: string; timezone?: string; summary_time?: string }) =>
   call<FamilyDetail>("/api/family/me", { method: "PATCH", body: JSON.stringify(data) });
 
 export const updateMyParent = (parentId: string, data: Record<string, unknown>) =>
@@ -99,3 +99,6 @@ export const changeFamilyPassword = (current_password: string, new_password: str
 /** Add one more parent to this family (with their health details and medicines). Contacts are shared. */
 export const addMyParent = (data: { parent: ParentForm; health: HealthForm; medicines: MedicineForm[] }) =>
   call<FamilyDetail>("/api/family/parents", { method: "POST", body: JSON.stringify(data) });
+
+/** Remove a parent for good (their medicines, check-ins and messages too). */
+export const removeMyParent = (parentId: string) => call<FamilyDetail>(`/api/family/parents/${parentId}`, { method: "DELETE" });

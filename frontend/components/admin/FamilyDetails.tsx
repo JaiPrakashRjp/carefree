@@ -14,6 +14,7 @@ import {
 } from "@/lib/adminApi";
 import { MedicineEditor } from "@/components/family/MedicineEditor";
 import { CountrySelect, TimeZoneSelect } from "@/components/ui/PhoneInput";
+import { FOOD_TEXT, medicineFromOut, medicineToInput, shortDate, todayIso } from "@/lib/medicines";
 import { CONDITIONS, LANGUAGES, LIVES_WITH, RELATIONS } from "@/lib/constants";
 import { countryForZone, formatHHMM, zoneLabel } from "@/lib/countries";
 import { uid } from "@/lib/id";
@@ -273,13 +274,11 @@ function ParentSections({ p, editing, draft, saving, start, setEditing, set, set
       <Section
         title={`Medicines: ${p.call_name}`} icon={<Pill size={18} />}
         editing={editing === kMeds} saving={saving}
-        onEdit={() => start(kMeds, p.medicines.map((m): MedicineForm => ({
-          key: uid(), name: m.name, kind: m.kind as MedicineForm["kind"], dose: m.dose ?? "", times: m.times, critical: m.critical,
-        })))}
+        onEdit={() => start(kMeds, p.medicines.map(medicineFromOut))}
         onCancel={() => setEditing(null)}
         onSave={() => save(() => replaceMedicines(p.id, (draft as MedicineForm[])
           .filter((m) => m.name.trim() && m.times.some(Boolean))
-          .map((m) => ({ name: m.name.trim(), kind: m.kind, dose: m.dose.trim(), times: m.times.filter(Boolean), critical: m.critical }))))}
+          .map(medicineToInput)))}
       >
         {editing === kMeds ? (
           <MedicineEditor medicines={draft} onChange={setDraft} parentTz={p.timezone} childTz={p.timezone} parentName={p.call_name} />
@@ -288,12 +287,21 @@ function ParentSections({ p, editing, draft, saving, start, setEditing, set, set
         ) : (
           <>
             <table className="table">
-              <thead><tr><th>Medicine</th><th>Type</th><th>Dose</th><th>Times (their time)</th><th>Critical</th></tr></thead>
+              <thead><tr><th>Medicine</th><th>Type</th><th>Dose</th><th>Times (their time)</th><th>Food</th><th>Course</th><th>Critical</th></tr></thead>
               <tbody>
                 {p.medicines.map((m) => (
                   <tr key={m.id}>
                     <td><strong>{m.name}</strong></td><td>{m.kind}</td><td>{m.dose || "—"}</td>
                     <td>{m.times.map(formatHHMM).join(", ")}</td>
+                    <td>{m.food ? FOOD_TEXT[m.food] : "—"}</td>
+                    <td>
+                      {m.start_date || m.end_date ? (
+                        <>
+                          {m.start_date ? shortDate(m.start_date) : "…"} → {m.end_date ? shortDate(m.end_date) : "…"}
+                          {m.end_date && m.end_date < todayIso() && <> <span className="pill pill-sage">Finished</span></>}
+                        </>
+                      ) : "Every day"}
+                    </td>
                     <td>{m.critical ? <span className="pill pill-orange">Critical</span> : "No"}</td>
                   </tr>
                 ))}

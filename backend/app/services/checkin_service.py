@@ -30,8 +30,10 @@ def in_window(parent: Parent) -> bool:
     return parent.last_inbound_at is not None and now_utc() - parent.last_inbound_at < WINDOW
 
 
-def medicine_label(m: Medicine) -> str:
-    return f"{m.name} ({m.dose})" if m.dose else m.name
+def medicine_label(m: Medicine, language: str | None = None) -> str:
+    """"BP tablet (1 tablet, after food)": dose and food timing in the parent's language (English by default)."""
+    extra = [x for x in (m.dose, i18n.t(f"food_{m.food}", language) if m.food else None) if x]
+    return f"{m.name} ({', '.join(extra)})" if extra else m.name
 
 
 # ── sending ────────────────────────────────────────────────────
@@ -71,7 +73,9 @@ def send_checkin(session: Session, parent: Parent) -> None:
 def _send_dose(session: Session, parent: Parent, dose: MedicineDose, followup: bool) -> None:
     """Taken / Not yet / Help question for one dose: a normal message inside the 24h window, else the template."""
     lang = parent.language
-    medicines = ", ".join(dose.medicines)
+    # Labels in the parent's language ("after food" → "భోజనం తర్వాత"); the stored English ones if the medicines changed since.
+    due = MedicineDAO(session).due_at(parent.id, dose.dose_time, dose.dose_date)
+    medicines = ", ".join(medicine_label(m, lang) for m in due) or ", ".join(dose.medicines)
     buttons = [
         (f"med_taken_{dose.id}", i18n.t("taken", lang)),
         (f"med_notyet_{dose.id}", i18n.t("not_yet", lang)),
@@ -95,11 +99,11 @@ def send_due_doses(session: Session, parent: Parent) -> None:
     now = parent_now(parent)
     late = timedelta(minutes=settings.medicine_late_minutes)
     meds, doses = MedicineDAO(session), MedicineDoseDAO(session)
-    for hhmm in meds.dose_times(parent.id):
+    for hhmm in meds.dose_times(parent.id, now.date()):
         due = at_local(now.date(), hhmm, parent.timezone)
         if not (due <= now <= due + late) or doses.find(parent.id, now.date(), hhmm):
             continue
-        due_meds = meds.due_at(parent.id, hhmm)
+        due_meds = meds.due_at(parent.id, hhmm, now.date())
         dose = doses.add(
             MedicineDose(
                 parent_id=parent.id,
@@ -141,7 +145,7 @@ def _mark_missed(session: Session, parent: Parent, dose: MedicineDose) -> None:
     check.medicines_missed = sorted(set(check.medicines_missed) | set(dose.medicines))
     if dose.critical:
         critical = [
-            medicine_label(m) for m in MedicineDAO(session).due_at(parent.id, dose.dose_time) if m.critical
+            medicine_label(m) for m in MedicineDAO(session).due_at(parent.id, dose.dose_time, dose.dose_date) if m.critical
         ] or dose.medicines  # medicines may have been edited since the reminder went out
         alert_service.raise_alert(
             session, parent, "HIGH",

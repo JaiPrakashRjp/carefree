@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowLeft, Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, RefreshCw, Send, Shield, Table, UserCog } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bot, ClipboardList, Coins, Loader2, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, RefreshCw, Send, Shield, Table, Trash2, UserCog } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
@@ -14,6 +14,9 @@ import {
   fetchFamilyDays,
   fetchParentDays,
   type ConversationDay,
+  deleteFamily,
+  deleteParent,
+  type ParentBrief,
   resendInvites,
 } from "@/lib/adminApi";
 import { AuthError, clearToken, fetchMe, getToken, ROLE_LABEL, type StaffUser } from "@/lib/auth";
@@ -30,6 +33,7 @@ const COLLAPSE_KEY = "parentvox_admin_sidebar_collapsed";
 
 type Tab = "all" | "usage" | "team" | "account";
 type Selection = { type: "parent"; id: string } | { type: "family"; id: string };
+type PendingDelete = { kind: "family"; family: FamilyOut } | { kind: "parent"; family: FamilyOut; parent: ParentBrief };
 
 export function AdminConsole() {
   const router = useRouter();
@@ -41,6 +45,8 @@ export function AdminConsole() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null); // super admin: waiting for "Yes, delete"
+  const [deleting, setDeleting] = useState(false);
   const [view, setView] = useState<"conversation" | "details">("conversation");
   const [days, setDays] = useState<ConversationDay[]>([]);
   const [day, setDay] = useState<string>(""); // "" = all days
@@ -163,6 +169,29 @@ export function AdminConsole() {
     setSelected(s);
     setDay("");
     setView("conversation");
+  };
+
+  /** Super admin confirmed in the warning box: delete for good, then refresh the table. */
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      if (pendingDelete.kind === "family") {
+        await deleteFamily(pendingDelete.family.id);
+        setNotice(`${pendingDelete.family.child_name}'s family was deleted.`);
+      } else {
+        await deleteParent(pendingDelete.parent.id);
+        setNotice(`${pendingDelete.parent.call_name} (${pendingDelete.parent.name}) was deleted.`);
+      }
+      setPendingDelete(null);
+      await loadFamilies();
+    } catch (e) {
+      setPendingDelete(null);
+      handle(e);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   /** Back to the families table. */
@@ -338,11 +367,20 @@ export function AdminConsole() {
             </header>
             <div className="wizard-body">
               {error && <div className="notice error">{error}</div>}
+              {notice && (
+                <div className="notice sage fam-error" role="status">
+                  <span>✅ {notice}</span>
+                  <button className="btn btn-ghost btn-sm" onClick={() => setNotice(null)}>OK</button>
+                </div>
+              )}
               <FamiliesTable
                 families={families}
                 onOpenFamily={(id) => openFromTable({ type: "family", id })}
                 onOpenParent={(id) => openFromTable({ type: "parent", id })}
                 onRefresh={loadFamilies}
+                canDelete={me.role === "super_admin"}
+                onDeleteFamily={(family) => setPendingDelete({ kind: "family", family })}
+                onDeleteParent={(family, parent) => setPendingDelete({ kind: "parent", family, parent })}
               />
             </div>
           </>
@@ -374,6 +412,41 @@ export function AdminConsole() {
           </div>
         )}
       </section>
+
+      {pendingDelete && (
+        <div className="modal-backdrop" role="presentation" onClick={() => !deleting && setPendingDelete(null)}>
+          <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="del-title" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-icon"><AlertTriangle size={22} /></div>
+            <h2 id="del-title">
+              {pendingDelete.kind === "family"
+                ? `Delete ${pendingDelete.family.child_name}'s family?`
+                : `Delete ${pendingDelete.parent.call_name} (${pendingDelete.parent.name})?`}
+            </h2>
+            <p>
+              {pendingDelete.kind === "family" ? (
+                <>
+                  All details will be deleted for good: <strong>{pendingDelete.family.parents.length} parent(s)</strong>, their medicines,
+                  check-ins, alerts and messages, the emergency contacts, and {pendingDelete.family.child_name}&apos;s login.
+                </>
+              ) : (
+                <>
+                  All of {pendingDelete.parent.call_name}&apos;s details will be deleted for good: medicines, check-ins, alerts and messages.
+                  {" "}{pendingDelete.family.child_name}&apos;s family and the other parents stay.
+                </>
+              )}
+            </p>
+            <p className="modal-warn">This can&apos;t be undone. Nobody is messaged about it.</p>
+            <div className="modal-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setPendingDelete(null)} disabled={deleting}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-danger" onClick={confirmDelete} disabled={deleting}>
+                {deleting ? <Loader2 size={16} className="spin" /> : <Trash2 size={16} />} Yes, delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

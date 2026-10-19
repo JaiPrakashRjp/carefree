@@ -145,6 +145,7 @@ def replace_medicines(parent_id: uuid.UUID, body: list[MedicineEdit], background
         for m in body:
             session.add(Medicine(
                 parent_id=parent.id, name=m.name.strip(), kind=m.kind, dose=m.dose, times=list(m.times), critical=m.critical,
+                food=m.food, start_date=m.start_date, end_date=m.end_date,
             ))
         session.flush()
         log.info("Parent %s medicines replaced: %d medicine(s), %d dose time(s)",

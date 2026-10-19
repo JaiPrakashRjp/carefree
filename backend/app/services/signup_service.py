@@ -107,7 +107,7 @@ def _save_parent(session: Session, family_id: uuid.UUID, b: ParentBundleIn) -> P
     for med in b.medicines:
         session.add(Medicine(
             parent_id=parent.id, name=med.name.strip(), kind=med.kind, dose=med.dose,
-            times=list(med.times), critical=med.critical,
+            times=list(med.times), critical=med.critical, food=med.food, start_date=med.start_date, end_date=med.end_date,
         ))
     return parent
 

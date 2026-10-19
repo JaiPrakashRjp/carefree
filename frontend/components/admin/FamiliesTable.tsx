@@ -1,8 +1,8 @@
 "use client";
 
-import { RefreshCw, Search, Users } from "lucide-react";
+import { RefreshCw, Search, Trash2, Users } from "lucide-react";
 import { useState } from "react";
-import type { FamilyOut } from "@/lib/adminApi";
+import type { FamilyOut, ParentBrief } from "@/lib/adminApi";
 
 const STATUS_PILL = { active: "pill-green", awaiting_consent: "pill-orange", stopped: "pill-sage" } as const;
 const STATUS_TEXT = { active: "Active", awaiting_consent: "Awaiting consent", stopped: "Stopped" } as const;
@@ -14,13 +14,31 @@ const joined = (iso: string) => new Date(iso).toLocaleDateString(undefined, { da
 
 /** Team dashboard: the sidebar's family list as a table. Tap a parent to open their conversation, or a family for everything. */
 export function FamiliesTable({
-  families, onOpenFamily, onOpenParent, onRefresh,
+  families, onOpenFamily, onOpenParent, onRefresh, canDelete = false, onDeleteFamily, onDeleteParent,
 }: {
   families: FamilyOut[];
   onOpenFamily: (familyId: string) => void;
   onOpenParent: (parentId: string) => void;
   onRefresh: () => void;
+  /** Super admin only: show delete buttons. */
+  canDelete?: boolean;
+  onDeleteFamily?: (f: FamilyOut) => void;
+  onDeleteParent?: (f: FamilyOut, p: ParentBrief) => void;
 }) {
+  const del = (label: string, run: () => void) => (
+    <button
+      type="button"
+      className="ftable-del"
+      title={label}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation(); // don't open the conversation
+        run();
+      }}
+    >
+      <Trash2 size={15} />
+    </button>
+  );
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const shown = needle
@@ -50,13 +68,17 @@ export function FamiliesTable({
             <thead>
               <tr>
                 <th>Family</th><th>Parent</th><th>Language</th><th>Parent WhatsApp</th><th>Status</th><th>Last reply</th>
+                {canDelete && <th aria-label="Delete" />}
               </tr>
             </thead>
             <tbody>
               {shown.map((f) => {
                 const familyCell = (
                   <td rowSpan={Math.max(f.parents.length, 1)} className="ftable-family" onClick={() => onOpenFamily(f.id)} title="Open the whole family's conversation">
-                    <span className="ftable-fname"><Users size={14} /> {f.child_name}</span>
+                    <span className="ftable-fname">
+                      <Users size={14} /> {f.child_name}
+                      {canDelete && onDeleteFamily && del(`Delete ${f.child_name}'s whole family`, () => onDeleteFamily(f))}
+                    </span>
                     <small>{f.relation} · {f.country}</small>
                     <small>{f.whatsapp} · joined {joined(f.created_at)}</small>
                   </td>
@@ -65,7 +87,7 @@ export function FamiliesTable({
                   return (
                     <tr key={f.id} className="ftable-first">
                       {familyCell}
-                      <td colSpan={5} className="muted-cell">No parent added</td>
+                      <td colSpan={canDelete ? 6 : 5} className="muted-cell">No parent added</td>
                     </tr>
                   );
                 }
@@ -86,6 +108,7 @@ export function FamiliesTable({
                       <td className="nowrap" onClick={open}>
                         {when(p.last_inbound_at) ?? <span className="muted-cell">Never</span>}
                       </td>
+                      {canDelete && <td className="ftable-del-cell">{onDeleteParent && del(`Delete ${p.call_name}`, () => onDeleteParent(f, p))}</td>}
                     </tr>
                   );
                 });

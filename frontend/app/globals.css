@@ -425,20 +425,6 @@
 .tz-fixed { color: var(--ink-2); background: var(--sage-50); }
 .time-pair { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
 .time-pair strong { color: var(--forest-900); }
-.med-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
-.med-remove { margin: 0 0 4px; }
-.med-times { display: grid; gap: 8px; max-width: 560px; }
-.med-time { display: grid; grid-template-columns: 170px 38px minmax(0, 1fr); align-items: center; gap: 10px; color: var(--sage-600); }
-.med-time .input { width: 100%; min-width: 0; }
-.med-time .time-pair { margin-top: 0; }
-.med-time-x { margin-top: 0; }
-.row-card > .toggle input { margin-left: 0; }
-@media (max-width: 560px) {
-  .med-top { grid-template-columns: minmax(0, 1fr) auto; }
-  .med-top .med-dose { grid-column: 1 / -1; grid-row: 2; }
-  .med-time { grid-template-columns: 160px 38px minmax(0, 1fr); gap: 4px 8px; }
-  .med-time .time-pair { grid-column: 1 / -1; padding-left: 4px; }
-}
 .add-time { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
 .login-card .login-alt { text-align: center; }
 .login-alt a { color: var(--sage-600); font-weight: 600; text-decoration: underline; }
@@ -881,3 +867,81 @@
 .contact-head strong { font-size: 15px; color: var(--ink); }
 .contact-num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--forest-800); color: #fff; font-size: 12px; font-weight: 700; }
 .contact-remove { margin: 0 0 0 auto; }
+
+
+/* ── Family dashboard: remove a parent ── */
+.btn-danger { background: var(--danger); color: #fff; border: 0; }
+.btn-danger:hover { filter: brightness(0.95); }
+.danger-zone { display: grid; gap: 10px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); justify-items: start; }
+.danger-zone .sub-text { margin: 0; }
+.danger-confirm { flex-direction: column; align-items: stretch; width: 100%; }
+.danger-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ── Medicine card ── */
+.med-card { border: 1.5px solid var(--line); border-radius: 18px; background: var(--card); padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; box-shadow: 0 1px 2px rgba(30, 35, 32, 0.03); }
+.med-card.finished { background: var(--sage-50); }
+.med-head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.med-icon { width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: var(--sage-100); }
+.med-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.med-title strong { font-size: 16px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.med-title span { font-size: 13px; color: var(--muted); }
+.med-head .med-remove { margin: 0; }
+.med-basics { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.med-section { display: grid; gap: 10px; align-content: start; }
+.med-section h4 { margin: 0; display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.med-section h4 small { font-weight: 400; color: var(--muted); }
+.med-section h4 svg { color: var(--sage-600); }
+.med-slots { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.med-slot { display: grid; gap: 4px; }
+.med-slot-row { display: flex; align-items: center; gap: 4px; }
+.med-slot .tp { width: 150px; }
+.med-slot .time-pair { margin: 0; padding-left: 4px; font-size: 12px; }
+.med-slot-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.med-slot-x:hover { background: var(--danger-soft); color: var(--danger); }
+.med-slot-add { height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1.5px dashed var(--sage-400); border-radius: 12px; background: transparent; color: var(--sage-600); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.med-slot-add:hover { background: var(--sage-50); }
+.med-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding: 16px; border-radius: 14px; background: var(--sage-50); }
+.seg-ctl { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); justify-self: start; }
+.seg-ctl button { border: 0; background: transparent; padding: 7px 12px; border-radius: 9px; font: inherit; font-size: 13.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.seg-ctl button:hover { background: var(--sage-50); }
+.seg-ctl button.on { background: var(--forest-800); color: #fff; font-weight: 600; }
+.med-course { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.med-course label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.med-note { margin: 0; font-size: 12.5px; color: var(--sage-600); }
+.med-err { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--danger); }
+.med-critical { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); cursor: pointer; user-select: none; color: var(--ink-2); }
+.med-critical.on { border-color: #f1c7a2; background: var(--orange-soft); color: #8a4c1c; }
+.med-critical input { position: absolute; opacity: 0; pointer-events: none; }
+.med-critical .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; border-radius: 999px; background: var(--sage-200); transition: background 0.15s; }
+.med-critical .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s; }
+.med-critical.on .switch { background: var(--orange); }
+.med-critical.on .switch::after { transform: translateX(16px); }
+.med-critical input:focus-visible + .switch { outline: 3px solid var(--sage-500); outline-offset: 2px; }
+.med-critical > span:last-child { display: flex; flex-direction: column; }
+.med-critical strong { font-size: 14px; color: var(--ink); }
+.med-critical small { font-size: 12.5px; color: var(--muted); }
+@media (max-width: 720px) {
+  .med-basics { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .med-basics .med-name { grid-column: 1 / -1; }
+  .med-options { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .med-card { padding: 14px; }
+  .med-slot .tp { width: 140px; }
+}
+.med-card > *, .med-options > *, .med-basics > * { min-width: 0; }
+.list:has(> .med-card) { min-width: 0; }
+@media (max-width: 520px) { .med-head .pill { display: none; } }
+
+/* ── Super admin: delete buttons and the warning dialog ── */
+.ftable-fname .ftable-del { margin-left: auto; }
+.ftable-del { width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: inline-grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+.ftable-del:hover { background: var(--danger-soft); color: var(--danger); }
+.ftable-del-cell { width: 44px; text-align: right; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(20, 24, 21, 0.45); display: grid; place-items: center; padding: 16px; }
+.modal { width: min(460px, 100%); background: var(--card); border-radius: 20px; padding: 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); display: grid; gap: 12px; }
+.modal-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--danger-soft); color: var(--danger); }
+.modal h2 { margin: 0; font-size: 19px; color: var(--ink); }
+.modal p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+.modal .modal-warn { color: var(--danger); font-weight: 600; font-size: 13.5px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }

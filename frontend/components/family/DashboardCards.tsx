@@ -6,7 +6,8 @@ import { type ReactNode, useEffect, useState } from "react";
 import { ConversationView } from "@/components/admin/ConversationView";
 import type { FamilyTab } from "@/components/family/FamilyDashboard";
 import { MedicineEditor } from "@/components/family/MedicineEditor";
-import { Field, Input, PasswordInput } from "@/components/ui/Field";
+import { Field, Input, PasswordInput, Textarea } from "@/components/ui/Field";
+import { CONDITIONS, LANGUAGE_NATIVE, LANGUAGES, LIVES_WITH, RELATIONS } from "@/lib/constants";
 import { CountrySelect, PhoneInput, TimeZoneSelect } from "@/components/ui/PhoneInput";
 import { TimePair } from "@/components/ui/TimePair";
 import { ConvoCalendar } from "@/components/family/ConvoCalendar";
@@ -14,12 +15,13 @@ import type { ConversationDay, DoseOut, FamilyDetail, MessageOut, ParentDetail }
 import { convertTime, countryForZone, formatHHMM } from "@/lib/countries";
 import { dayLabel } from "@/lib/days";
 import {
-  changeFamilyPassword, fetchMyParentConversation, fetchMyParentDays, saveMyContacts, saveMyMedicines, updateMyFamily,
+  changeFamilyPassword, fetchMyParentConversation, removeMyParent, fetchMyParentDays, saveMyContacts, saveMyMedicines, updateMyFamily,
   updateMyParent,
 } from "@/lib/familyApi";
 import { uid } from "@/lib/id";
-import type { MedicineForm, MedicineKind } from "@/lib/types";
+import type { Condition, LivesWith, MedicineForm, MedicineKind } from "@/lib/types";
 import { isPhone } from "@/lib/validation";
+import { activeOn, courseError, FOOD_TEXT, medicineFromOut, medicineToInput } from "@/lib/medicines";
 import { EVENING_PRESETS, MORNING_PRESETS, TimePicker } from "@/components/ui/TimePicker";
 
 interface CardProps {
@@ -95,13 +97,14 @@ const BANNER: Record<ParentDetail["status"], { cls: string; icon: string }> = {
 function todayOf(parent: ParentDetail) {
   const today = parentToday(parent.timezone);
   const check = parent.recent_checks.find((c) => c.check_date === today);
-  const upcoming = [...new Set(parent.medicines.flatMap((m) => m.times))]
+  const meds = parent.medicines.filter((m) => activeOn(m, today)); // skip courses not started yet or finished
+  const upcoming = [...new Set(meds.flatMap((m) => m.times))]
     .sort()
     .filter((t) => !parent.today_doses.some((d) => d.dose_time === t));
   const totalDoses = parent.today_doses.length + upcoming.length;
   const taken = parent.today_doses.filter((d) => d.status === "taken").length;
   const alerts = parent.alerts.filter((a) => isoDay(parent.timezone, a.created_at) === today);
-  return { check, upcoming, totalDoses, taken, alerts };
+  return { check, meds, upcoming, totalDoses, taken, alerts };
 }
 
 /** Families with more than one parent: everyone's day side by side. Tap a card for that parent's full overview. */
@@ -147,7 +150,7 @@ export function ParentsAtAGlance({ family, selectedId, onSelect }: { family: Fam
 
 export function Overview({ family, parent, onOpen }: { family: FamilyDetail; parent: ParentDetail; onOpen: (tab: FamilyTab) => void }) {
   const today = parentToday(parent.timezone);
-  const { check, upcoming, totalDoses, taken, alerts: todayAlerts } = todayOf(parent);
+  const { check, meds, upcoming, totalDoses, taken, alerts: todayAlerts } = todayOf(parent);
   const status = STATUS[parent.status];
   const lastReply = parent.last_inbound_at
     ? new Date(parent.last_inbound_at).toLocaleString("en-US", { timeZone: family.timezone, weekday: "short", hour: "numeric", minute: "2-digit" })
@@ -213,7 +216,7 @@ export function Overview({ family, parent, onOpen }: { family: FamilyDetail; par
             {upcoming.map((t) => (
               <li key={t} className="upcoming">
                 <span className="dose-time">{formatHHMM(t)}</span>
-                <span className="dose-meds">{parent.medicines.filter((m) => m.times.includes(t)).map((m) => m.name).join(", ")}</span>
+                <span className="dose-meds">{meds.filter((m) => m.times.includes(t)).map((m) => (m.food ? `${m.name} (${FOOD_TEXT[m.food]})` : m.name)).join(", ")}</span>
                 <span className="pill">🕒 Later today</span>
               </li>
             ))}
@@ -307,7 +310,7 @@ export function ScheduleCard({ family, parent, onSaved, onError }: CardProps & {
 // ── Medicines ──────────────────────────────────────────────────
 
 const toForm = (p: ParentDetail): MedicineForm[] =>
-  p.medicines.map((m) => ({ key: uid(), name: m.name, kind: m.kind as MedicineKind, dose: m.dose ?? "", times: m.times, critical: m.critical }));
+  p.medicines.map(medicineFromOut);
 
 export function MedicinesCard({ family, parent, onSaved, onError }: CardProps & { parent: ParentDetail }) {
   const [meds, setMeds] = useState<MedicineForm[]>(() => toForm(parent));
@@ -321,11 +324,13 @@ export function MedicinesCard({ family, parent, onSaved, onError }: CardProps & 
       if (!m.name.trim()) found[`medicines.${i}.times`] = "Give the medicine a name, or remove it";
       else if (m.times.filter(Boolean).length === 0) found[`medicines.${i}.times`] = "Add at least one time";
       else if (new Set(m.times).size !== m.times.length) found[`medicines.${i}.times`] = "The same time is added twice";
+      const course = m.name.trim() && courseError(m);
+      if (course) found[`medicines.${i}.course`] = course;
     });
     setErrors(found);
     if (Object.keys(found).length) return;
     run(() =>
-      saveMyMedicines(parent.id, meds.map((m) => ({ name: m.name.trim(), kind: m.kind, dose: m.dose.trim(), times: m.times.filter(Boolean), critical: m.critical }))),
+      saveMyMedicines(parent.id, meds.map(medicineToInput)),
     );
   };
 
@@ -418,7 +423,154 @@ export function ContactsCard({ family, onSaved, onError }: CardProps) {
 
 // ── Your settings ──────────────────────────────────────────────
 
+/** Everything about one parent except the WhatsApp number, plus "Remove this parent". */
+export function ParentDetailsCard({
+  parent, onSaved, onError, onRemoved,
+}: Omit<CardProps, "family"> & { parent: ParentDetail; onRemoved: (f: FamilyDetail, name: string) => void }) {
+  const fromParent = () => ({
+    name: parent.name, call_name: parent.call_name, language: parent.language, lives_with: parent.lives_with as LivesWith,
+    address: parent.address, conditions: parent.conditions as Condition[], other_conditions: parent.other_conditions ?? "",
+    hospital_name: parent.hospital_name ?? "", hospital_phone: parent.hospital_phone ?? "",
+  });
+  const [d, setD] = useState(fromParent);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confirming, setConfirming] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  useEffect(() => {
+    setD(fromParent());
+    setConfirming(false);
+  }, [parent.id, JSON.stringify(parent)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { run, button } = useSave(onSaved, onError);
+  const set = <K extends keyof ReturnType<typeof fromParent>>(k: K, v: ReturnType<typeof fromParent>[K]) => setD({ ...d, [k]: v });
+  const toggle = (c: Condition) => set("conditions", d.conditions.includes(c) ? d.conditions.filter((x) => x !== c) : [...d.conditions, c]);
+
+  const save = () => {
+    const e: Record<string, string> = {};
+    if (d.name.trim().length < 2) e.name = "Parent's name is required";
+    if (!d.call_name.trim()) e.call_name = "What should we call them?";
+    if (!d.language) e.language = "Pick a language";
+    if (d.address.trim().length < 5) e.address = "Address is required";
+    const hp = d.hospital_phone.replace(/[\s\-()]/g, "");
+    if (hp && !/^\+[1-9]\d{7,14}$/.test(hp)) e.hospital_phone = "Include country code, e.g. +91…";
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    run(() =>
+      updateMyParent(parent.id, {
+        name: d.name.trim(), call_name: d.call_name.trim(), language: d.language, lives_with: d.lives_with, address: d.address.trim(),
+        conditions: d.conditions, other_conditions: d.conditions.includes("other") ? d.other_conditions.trim() || null : null,
+        hospital_name: d.hospital_name.trim() || null, hospital_phone: hp,
+      }),
+    );
+  };
+
+  const remove = async () => {
+    setRemoving(true);
+    try {
+      onRemoved(await removeMyParent(parent.id), parent.call_name);
+    } catch (err) {
+      onError(err);
+    } finally {
+      setRemoving(false);
+    }
+  };
+
+  return (
+    <Card narrow>
+      <form className="family-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <div className="grid-2">
+          <Field label="Full name" error={errors.name}>
+            <Input value={d.name} onChange={(e) => set("name", e.target.value)} invalid={!!errors.name} />
+          </Field>
+          <Field label="What we call them" error={errors.call_name} hint="e.g. Amma, Appa, Papa ji">
+            <Input value={d.call_name} onChange={(e) => set("call_name", e.target.value)} invalid={!!errors.call_name} />
+          </Field>
+        </div>
+        <Field label="WhatsApp" hint="To change this number, message the ParentVox team (the new number has to say Yes first).">
+          <Input value={parent.whatsapp} disabled />
+        </Field>
+        <Field label="Language" error={errors.language} hint="All messages and voice notes are in this language.">
+          <div className="lang-pick" role="radiogroup" aria-label="Language">
+            {LANGUAGES.map((l) => (
+              <button type="button" key={l} role="radio" aria-checked={d.language === l} className={`lang-opt ${d.language === l ? "on" : ""}`} onClick={() => set("language", l)}>
+                <strong>{LANGUAGE_NATIVE[l] ?? l}</strong>
+                {LANGUAGE_NATIVE[l] && LANGUAGE_NATIVE[l] !== l && <span>{l}</span>}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Who do they live with?">
+          <div className="choice-grid">
+            {LIVES_WITH.map((o) => (
+              <button type="button" key={o.value} className={`choice ${d.lives_with === o.value ? "on" : ""}`} onClick={() => set("lives_with", o.value)}>
+                <strong>{o.label}</strong>
+                <span>{o.hint}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Full address" error={errors.address} hint="Shared with emergency contacts only in an emergency.">
+          <Textarea value={d.address} onChange={(e) => set("address", e.target.value)} invalid={!!errors.address} />
+        </Field>
+        <Field label="Health conditions">
+          <div className="chips">
+            {CONDITIONS.map((c) => (
+              <button type="button" key={c.value} className={`chip ${d.conditions.includes(c.value) ? "on" : ""}`} onClick={() => toggle(c.value)}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </Field>
+        {d.conditions.includes("other") && (
+          <Field label="Other conditions">
+            <Input value={d.other_conditions} onChange={(e) => set("other_conditions", e.target.value)} placeholder="e.g. kidney stones" />
+          </Field>
+        )}
+        <div className="grid-2">
+          <Field label="Nearest hospital (optional)">
+            <Input value={d.hospital_name} onChange={(e) => set("hospital_name", e.target.value)} />
+          </Field>
+          <Field label="Hospital phone (optional)" error={errors.hospital_phone}>
+            <Input value={d.hospital_phone} onChange={(e) => set("hospital_phone", e.target.value)} inputMode="tel" placeholder="+91 522 123 4567" invalid={!!errors.hospital_phone} />
+          </Field>
+        </div>
+        {button(`Save ${parent.call_name}'s details`)}
+      </form>
+
+      <section className="danger-zone">
+        <h3 className="mini-head">Remove {parent.call_name}</h3>
+        {!confirming ? (
+          <>
+            <p className="sub-text">
+              ParentVox stops messaging {parent.call_name}, and {parent.call_name}&apos;s medicines, check-ins and messages are deleted.
+            </p>
+            <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>
+              <Trash2 size={16} /> Remove {parent.call_name}
+            </button>
+          </>
+        ) : (
+          <div className="notice error danger-confirm" role="alert">
+            <span>
+              <strong>Remove {parent.call_name} for good?</strong> This can&apos;t be undone. You can add {parent.call_name} again later, but the history will be gone.
+            </span>
+            <div className="danger-actions">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirming(false)} disabled={removing}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-danger btn-sm" onClick={remove} disabled={removing}>
+                {removing ? <Loader2 size={14} className="spin" /> : <Trash2 size={14} />} Yes, remove {parent.call_name}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+    </Card>
+  );
+}
+
 export function MySettingsCard({ family, onSaved, onError }: CardProps) {
+  const [me, setMe] = useState({ child_name: family.child_name, relation: family.relation, city: family.city ?? "" });
+  const [meErr, setMeErr] = useState<string | null>(null);
+  const details = useSave(onSaved, onError);
   const [summary, setSummary] = useState(family.summary_time);
   const [country, setCountry] = useState<string>(countryForZone(family.timezone) ?? "IN");
   const [tz, setTz] = useState(family.timezone);
@@ -426,9 +578,41 @@ export function MySettingsCard({ family, onSaved, onError }: CardProps) {
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const { run, button } = useSave(onSaved, onError);
 
+  const saveMe = () => {
+    if (me.child_name.trim().length < 2) return setMeErr("Please enter your name");
+    if (me.relation.trim().length < 2) return setMeErr("Please pick your relation");
+    setMeErr(null);
+    details.run(() => updateMyFamily({ child_name: me.child_name.trim(), relation: me.relation.trim(), city: me.city.trim() }));
+  };
+
   return (
     <Card narrow>
-      <form className="family-form" onSubmit={(e) => { e.preventDefault(); run(() => updateMyFamily({ summary_time: summary, timezone: tz })); }}>
+      <form className="family-form" onSubmit={(e) => { e.preventDefault(); saveMe(); }}>
+        <h3 className="mini-head">Your details</h3>
+        <Field label="Your name">
+          <Input value={me.child_name} onChange={(e) => setMe({ ...me, child_name: e.target.value })} />
+        </Field>
+        <Field label="Your relation to the parent">
+          <div className="chips">
+            {RELATIONS.map((r) => (
+              <button type="button" key={r} className={`chip ${me.relation === r ? "on" : ""}`} onClick={() => setMe({ ...me, relation: r })}>
+                {r}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Your city (optional)">
+          <Input value={me.city} onChange={(e) => setMe({ ...me, city: e.target.value })} />
+        </Field>
+        <Field label="Your WhatsApp" hint="To change your number, message the ParentVox team (the new number has to agree to updates first).">
+          <Input value={family.whatsapp} disabled />
+        </Field>
+        {meErr && <div className="notice error">{meErr}</div>}
+        {details.button("Save my details")}
+      </form>
+
+      <form className="family-form pw-form" onSubmit={(e) => { e.preventDefault(); run(() => updateMyFamily({ summary_time: summary, timezone: tz })); }}>
+        <h3 className="mini-head">Daily summary</h3>
         <Field label="Daily summary time (your time)">
           <TimePicker value={summary} onChange={setSummary} presets={EVENING_PRESETS} />
         </Field>

@@ -11,6 +11,7 @@ export type Condition =
   | "other";
 
 export type MedicineKind = "tablet" | "capsule" | "syrup" | "injection" | "drops" | "inhaler" | "ointment" | "other";
+export type Food = "before" | "after" | "with";
 export type LivesWith = "alone" | "spouse" | "helper" | "family";
 
 export interface ChildForm {
@@ -52,6 +53,9 @@ export interface MedicineForm {
   dose: string;
   times: string[]; // HH:MM in the parent's time zone
   critical: boolean;
+  food: Food | null; // null = doesn't matter
+  start_date: string | null; // YYYY-MM-DD; both null = every day, ongoing
+  end_date: string | null; // last day of reminders
 }
 
 export interface ContactForm {

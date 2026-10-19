@@ -214,7 +214,9 @@ def _analyse_and_respond(
     profile = profile_service.get_profile(session, parent)
     medicines = [
         f"{checkin_service.medicine_label(m)}, {m.kind}, at {', '.join(m.times)}{' CRITICAL' if m.critical else ''}"
+        f"{f' (course until {m.end_date.isoformat()})' if m.end_date else ''}"
         for m in MedicineDAO(session).list_for_parent(parent.id)
+        if m.active_on(parent_today(parent))
     ]
     memories = [m.fact for m in MemoryDAO(session).recent(parent.id)]
     conversation = _recent_conversation(session, parent, exclude_id=inbound.id)

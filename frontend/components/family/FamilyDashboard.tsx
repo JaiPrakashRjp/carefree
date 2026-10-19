@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { AlarmClock, HeartPulse, Loader2, LogOut, MessageSquare, Pill, Plus, RefreshCw, Settings, Users } from "lucide-react";
+import { AlarmClock, HeartPulse, Loader2, LogOut, MessageSquare, Pill, Plus, RefreshCw, Settings, UserRound, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/ui/Brand";
@@ -9,12 +9,13 @@ import type { FamilyDetail } from "@/lib/adminApi";
 import { FamilyAuthError, familyLogout, fetchMyFamily, getFamilyToken } from "@/lib/familyApi";
 import { joinNames, MAX_PARENTS } from "@/lib/parents";
 import { ADD_STEPS, AddParentPanel } from "./AddParentPanel";
-import { ContactsCard, MedicinesCard, MessagesCard, MySettingsCard, Overview, ParentsAtAGlance, ScheduleCard } from "./DashboardCards";
+import { ContactsCard, MedicinesCard, MessagesCard, MySettingsCard, Overview, ParentDetailsCard, ParentsAtAGlance, ScheduleCard } from "./DashboardCards";
 
-export type FamilyTab = "overview" | "medicines" | "morning" | "contacts" | "messages" | "settings";
+export type FamilyTab = "overview" | "parent" | "medicines" | "morning" | "contacts" | "messages" | "settings";
 
 const TABS: { id: FamilyTab; label: string; icon: typeof Pill }[] = [
   { id: "overview", label: "Overview", icon: HeartPulse },
+  { id: "parent", label: "Parent details", icon: UserRound },
   { id: "medicines", label: "Medicines", icon: Pill },
   { id: "morning", label: "Good morning", icon: AlarmClock },
   { id: "contacts", label: "Emergency contacts", icon: Users },
@@ -88,6 +89,12 @@ export function FamilyDashboard() {
     setAddStep(0);
     setNotice(null);
   };
+  const removed = (f: FamilyDetail, name: string) => {
+    setFamily(f);
+    setParentId(f.parents[0]?.id ?? null);
+    setTab("overview");
+    setNotice(`${name} has been removed. ParentVox will not message ${name} any more.`);
+  };
   const added = (f: FamilyDetail, newId: string | undefined, name: string) => {
     setFamily(f);
     if (newId) setParentId(newId);
@@ -101,11 +108,12 @@ export function FamilyDashboard() {
         overview: several
           ? { title: `${joinNames(family.parents.map((p) => p.call_name))} today`, sub: "Everyone at a glance. Tap a parent to see their full day below." }
           : { title: `${parent.call_name} today`, sub: `${parent.name} · ${parent.language} · ${parent.whatsapp}` },
+        parent: { title: `${parent.call_name}'s details`, sub: "Name, language, address and health. Changes apply from the next message." },
         medicines: { title: "Medicines", sub: `A reminder at each time, ${parent.call_name}'s time. One more after 30 minutes if not taken.` },
         morning: { title: "Good morning message", sub: `A warm voice note to ${parent.call_name} every day.` },
         contacts: { title: "Emergency contacts", sub: "Alerted in this order if you don't respond. New contacts get a WhatsApp invite to accept." },
         messages: { title: "Messages", sub: `What ${parent.call_name} said and what ParentVox replied.` },
-        settings: { title: "Your settings", sub: family.email ?? "Your daily summary, time zone and password." },
+        settings: { title: "Your settings", sub: family.email ?? "Your details, daily summary, time zone and password." },
       }
     : Object.fromEntries(TABS.map((t) => [t.id, { title: t.label, sub: "" }])) as Record<FamilyTab, { title: string; sub: string }>;
 
@@ -208,6 +216,7 @@ export function FamilyDashboard() {
                 </h2>
               )}
               {tab === "overview" && <Overview family={family} parent={parent} onOpen={setTab} />}
+              {tab === "parent" && <ParentDetailsCard {...cardProps} parent={parent} onRemoved={removed} />}
               {tab === "medicines" && <MedicinesCard {...cardProps} parent={parent} />}
               {tab === "morning" && <ScheduleCard {...cardProps} parent={parent} />}
               {tab === "contacts" && <ContactsCard {...cardProps} />}

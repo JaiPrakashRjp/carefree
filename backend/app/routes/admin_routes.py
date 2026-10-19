@@ -5,20 +5,21 @@ import uuid
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.dao import FamilyDAO, MessageDAO, UsageDAO
 from app.config import settings
 from app.db import get_session
-from app.models import Family, Message, Parent
-from app.routes.deps import any_staff
+from app.models import Family, Message, Parent, User
+from app.routes.deps import any_staff, super_admin_only
 from app.routes.usage_routes import ai_call_out
 from app.schemas.conversation import (
     ConversationDay, ConversationOut, FamilyOut, MessageOut, MessageRow, MessageTable, ParentBrief,
 )
 from app.services import signup_service
+from app.services.monitoring_service import notify_admin
 
 log = logging.getLogger(__name__)
 
@@ -154,6 +155,35 @@ def resend_invites(parent_id: uuid.UUID) -> dict[str, int]:
         sent = signup_service.send_invites(session, parent)
         log.info("Invites re-sent for parent %s: %s", parent_id, sent)
         return sent
+
+
+@router.delete("/parents/{parent_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_parent(parent_id: uuid.UUID, staff: User = Depends(super_admin_only)) -> Response:
+    """Super admin only: delete a parent and everything about them (medicines, check-ins, alerts, messages).
+    The family stays. AI usage rows are kept for the cost report. Nobody is messaged."""
+    with get_session() as session:
+        parent = session.get(Parent, parent_id)
+        if parent is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Parent not found")
+        name, family_name = parent.name, parent.family.child_name
+        session.delete(parent)
+    log.warning("Parent %s (%s) deleted by %s", parent_id, name, staff.email)
+    notify_admin(f"🗑️ {staff.email} deleted parent {name} ({family_name}'s family)")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/families/{family_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_family(family_id: uuid.UUID, staff: User = Depends(super_admin_only)) -> Response:
+    """Super admin only: delete a family, all its parents, emergency contacts and messages. Nobody is messaged."""
+    with get_session() as session:
+        family = FamilyDAO(session).get(family_id)
+        if family is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Family not found")
+        name, parents = family.child_name, len(family.parents)
+        session.delete(family)
+    log.warning("Family %s (%s, %d parent(s)) deleted by %s", family_id, name, parents, staff.email)
+    notify_admin(f"🗑️ {staff.email} deleted {name}'s family ({parents} parent(s))")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/families/{family_id}/conversation/days", response_model=list[ConversationDay])

@@ -27,6 +27,7 @@ class FamilySelfUpdate(BaseModel):
     """WhatsApp numbers are not editable here: a new number must go through consent (ask the ParentVox team)."""
 
     child_name: str | None = Field(default=None, min_length=2, max_length=120)
+    relation: str | None = Field(default=None, min_length=2, max_length=40)
     city: str | None = Field(default=None, max_length=80)
     timezone: str | None = Field(default=None, max_length=64)
     summary_time: str | None = None

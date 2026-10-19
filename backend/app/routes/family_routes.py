@@ -1,5 +1,6 @@
 """Family dashboard API: the son / daughter sees and manages their own parents (never anyone else's)."""
 
+import logging
 import uuid
 from datetime import date, datetime
 
@@ -16,6 +17,9 @@ from app.schemas.details import ContactsReplace, FamilyDetail, FamilyUpdate, Med
 from app.schemas.family import FamilyLoginOut, FamilyLoginRequest, FamilyParentUpdate, FamilySelfUpdate
 from app.schemas.signup import ParentBundleIn
 from app.services import auth_service, signup_service
+from app.services.monitoring_service import notify_admin
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/family", tags=["family dashboard"])
 
@@ -85,6 +89,18 @@ def update_parent(
     changes = body.model_dump(exclude_unset=True)
     changes.pop("whatsapp", None)
     return details_routes.update_parent(parent_id, details_routes.ParentUpdate(**changes), background)
+
+
+@router.delete("/parents/{parent_id}", response_model=FamilyDetail)
+def remove_parent(parent_id: uuid.UUID, family_id: uuid.UUID = Depends(current_family_id)) -> FamilyDetail:
+    """Remove a parent for good: their medicines, check-ins, alerts and messages go too. No message is sent to them."""
+    with get_session() as session:
+        parent = _own_parent(session, family_id, parent_id)
+        name, child = parent.name, parent.family.child_name
+        session.delete(parent)
+    log.info("Family %s removed parent %s (%s)", family_id, parent_id, name)
+    notify_admin(f"🗑️ {child} removed a parent: {name}")
+    return details_routes.family_details(family_id)
 
 
 @router.put("/parents/{parent_id}/medicines", response_model=FamilyDetail)

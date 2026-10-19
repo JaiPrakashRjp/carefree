@@ -1,4 +1,5 @@
 import { authFetch } from "./auth";
+import type { Food } from "./types";
 
 export interface ParentBrief {
   id: string;
@@ -106,6 +107,12 @@ export const fetchParentDays = (parentId: string) =>
 export const fetchFamilyDays = (familyId: string) =>
   authFetch<ConversationDay[]>(`/api/admin/families/${familyId}/conversation/days`);
 
+/** Super admin only: delete a parent and everything about them. */
+export const deleteParent = (parentId: string) => authFetch<void>(`/api/admin/parents/${parentId}`, { method: "DELETE" });
+
+/** Super admin only: delete a family, all its parents, contacts and messages. */
+export const deleteFamily = (familyId: string) => authFetch<void>(`/api/admin/families/${familyId}`, { method: "DELETE" });
+
 export const resendInvites = (parentId: string) =>
   authFetch<{ sent: number; failed: number }>(`/api/admin/parents/${parentId}/resend-invites`, { method: "POST" });
 
@@ -115,9 +122,15 @@ export const fetchFamilyConversation = (familyId: string, before?: string, day?:
 // ── Family details (view + edit) ─────────────────────────────
 
 /** A medicine as sent to the API (sign-up, family dashboard, staff editor). */
-export interface MedicineInput { name: string; kind: string; dose: string; times: string[]; critical: boolean }
+export interface MedicineInput {
+  name: string; kind: string; dose: string; times: string[]; critical: boolean;
+  food: Food | null; start_date: string | null; end_date: string | null;
+}
 
-export interface MedicineOut { id: string; name: string; kind: string; dose: string | null; times: string[]; critical: boolean }
+export interface MedicineOut {
+  id: string; name: string; kind: string; dose: string | null; times: string[]; critical: boolean;
+  food: Food | null; start_date: string | null; end_date: string | null;
+}
 export interface DoseOut {
   dose_date: string; dose_time: string; medicines: string[]; status: "sent" | "taken" | "not_yet" | "missed";
   followup_sent_at: string | null;

@@ -1,5 +1,6 @@
 import re
 import uuid
+from datetime import date
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -11,6 +12,7 @@ HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 Condition = Literal["diabetes", "bp", "heart", "thyroid", "arthritis", "asthma", "memory", "other"]
 MedicineKind = Literal["tablet", "capsule", "syrup", "injection", "drops", "inhaler", "ointment", "other"]
+Food = Literal["before", "after", "with"]
 
 
 def _phone(v: str) -> str:
@@ -116,6 +118,15 @@ class MedicineIn(BaseModel):
     dose: str | None = Field(default=None, max_length=60)  # e.g. "1 tablet", "5 ml"
     times: list[str] = Field(min_length=1, max_length=8)  # HH:MM in the parent's time zone
     critical: bool = False
+    food: Food | None = None  # before / after / with food; None = doesn't matter
+    start_date: date | None = None  # From–To course (parent's dates); both None = every day, ongoing
+    end_date: date | None = None
+
+    @model_validator(mode="after")
+    def _v_course(self) -> "MedicineIn":
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("The To date must be on or after the From date")
+        return self
 
     @field_validator("times")
     @classmethod

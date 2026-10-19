@@ -1,4 +1,5 @@
 import { isValidPhoneNumber } from "libphonenumber-js";
+import { courseError } from "./medicines";
 import { allParents, parentLabel, parentView } from "./parents";
 import type { MedicineForm, SignupForm } from "./types";
 
@@ -52,6 +53,8 @@ export function validateStep(step: number, f: SignupForm): Errors {
       if (!m.name.trim()) return;
       if (m.times.filter(Boolean).length === 0) e[`medicines.${i}.times`] = "Add at least one time";
       else if (new Set(m.times).size !== m.times.length) e[`medicines.${i}.times`] = "The same time is added twice";
+      const course = courseError(m);
+      if (course) e[`medicines.${i}.course`] = course;
     });
   }
 
@@ -83,7 +86,7 @@ export function validateParentStep(step: number, f: SignupForm, i: number): Erro
 }
 
 const cleanMedicines = (meds: MedicineForm[]) =>
-  meds.filter((m) => m.name.trim()).map((m) => ({ ...m, name: m.name.trim(), dose: m.dose.trim(), times: m.times.filter(Boolean) }));
+  meds.filter((m) => m.name.trim()).map((m) => ({ ...m, name: m.name.trim(), dose: m.dose.trim(), times: m.times.filter(Boolean), start_date: m.start_date || null, end_date: m.end_date || null }));
 
 /** Normalise phone fields before sending. */
 export function normalise(f: SignupForm): SignupForm {

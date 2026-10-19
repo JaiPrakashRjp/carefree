@@ -25,6 +25,9 @@ class MedicineOut(_Orm):
     dose: str | None
     times: list[str]  # HH:MM, parent's time zone
     critical: bool
+    food: str | None = None  # before | after | with
+    start_date: date | None = None
+    end_date: date | None = None
 
 
 class DoseOut(_Orm):

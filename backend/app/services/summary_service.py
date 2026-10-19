@@ -4,7 +4,7 @@ import logging
 from datetime import date, timedelta
 
 from app.config import settings
-from app.dao import DailyCheckDAO, FamilyDAO, MedicineDoseDAO
+from app.dao import DailyCheckDAO, FamilyDAO, MedicineDAO, MedicineDoseDAO
 from app.db import get_session
 from app.models import DailyCheck, Family, MedicineDose, Parent
 from app.services import conversation_service as convo
@@ -67,6 +67,11 @@ def build_summary(family: Family, parent: Parent, check: DailyCheck | None, dose
         return fallback_summary(parent, data)
 
 
+def course_endings(medicines: list, call_name: str) -> str:
+    """Fixed lines (not AI) for each From–To course whose last day is the summary day."""
+    return "\n".join(f"🏁 {call_name}'s {m.name} course finished today; reminders have stopped." for m in medicines)
+
+
 def run_due_summaries() -> None:
     with get_session() as session:
         families = FamilyDAO(session)
@@ -86,6 +91,9 @@ def run_due_summaries() -> None:
                 try:
                     with usage_service.track(family.id, parent.id):
                         summary = build_summary(family, parent, checks.find(parent.id, day), doses.for_day(parent.id, day))
+                        ended = course_endings(MedicineDAO(session).courses_ending(parent.id, day), parent.call_name)
+                        if ended:
+                            summary = f"{summary}\n\n{ended}"
                         if convo.window_open(session, child):
                             convo.send_text(session, child, f"📋 {parent.call_name}'s update today\n\n{summary}", from_ai=True)
                         else:
